@@ -47,7 +47,9 @@ node backend/tests/rooms.mjs
 
 ## Unterstützte Modi
 
-Online funktionieren Klassisch, Fähigkeiten und Chaos. Nebel und Draft sind weiterhin lokal spielbar. Die Verdeckung im Nebel benötigt vor einem Online-Ausbau eine getrennte, gefilterte Serveransicht; die vollständige Stellung wird dafür nicht voreilig an beide Clients gesendet.
+Online funktionieren Klassisch, Fähigkeiten, Chaos, 2v2, 1v1v1, 1v1v1v1 und 3v1 Juggernaut. Nebel und Draft sind weiterhin lokal spielbar. Die Verdeckung im Nebel benötigt vor einem Online-Ausbau eine getrennte, gefilterte Serveransicht.
+
+Mehrspieler-Räume verwenden dasselbe atomare Revisionsprotokoll. Private Sitzplatz-Hashes stehen ausschließlich im gespeicherten Zustand; die öffentliche Antwort enthält nur die freigegebenen Brett- und Spielinformationen. Beitritte wählen einen freien Platz und starten die Partie erst mit allen drei oder vier Personen. Ein gleichzeitiger Beitritt auf denselben Platz gewinnt genau einmal. Die Kreuzbrett-Regeln liegen gemeinsam für Server und Browser in `docs/multiplayer-rules.js`. Das Datenbankschema bestehender Duelle bleibt kompatibel.
 
 ## Datenbank
 

@@ -1,10 +1,10 @@
 # arena
 
-Eine ruhige Schacharena mit fünf Spielmodi, animierten Zügen, bewegten Portalen und Spezialfähigkeiten. Online mit Einladungslink oder zu zweit an einem Gerät.
+Eine ruhige Schacharena mit neun Spielmodi, animierten Zügen, bewegten Portalen und Spezialfähigkeiten. Online mit Einladungslink oder zu zweit an einem Gerät.
 
 **[Arena spielen](https://schafermax809-arch.github.io/arena-chess/)**
 
-Online funktionieren **Klassisch, Fähigkeiten und Chaos**. Raum erstellen, Link kopieren und den Freund beitreten lassen. Keine Registrierung. Wiederbeitritt im selben Browser wird unterstützt; Online-Uhren laufen auf dem Server weiter.
+Online funktionieren **Klassisch, Fähigkeiten, Chaos, 2v2, 1v1v1, 1v1v1v1 und 3v1 Juggernaut**. Raum erstellen, Link kopieren und den Freund beitreten lassen. Keine Registrierung. Wiederbeitritt im selben Browser wird unterstützt; Online-Uhren laufen auf dem Server weiter.
 
 ## Lokal starten
 
@@ -37,6 +37,16 @@ npm test
 - **Nebel:** eingeschränkte Sicht, verdeckter Seitenwechsel und einmalige Aufklärung.
 
 Figuren können angeklickt oder gezogen werden. Der Ton lässt sich oben einschalten. Die Effekte berücksichtigen die Systemeinstellung für reduzierte Bewegung.
+
+## Große Arena
+
+Im Startmenü stehen vier weitere Online-Modi für drei oder vier Personen bereit. Alle nutzen ein Kreuzbrett mit eigenen Armeen und Königsschlag statt Schachmatt. Rot beginnt; drei Personen spielen ohne rechten Brettarm. Keine Rochade und kein en passant. Bauern werden an der gegenüberliegenden Brettkante automatisch zur Dame. Aufgabe und Zeitablauf eliminieren eine Armee; ausgeschiedene Spieler können zuschauen. Ein Raum startet erst mit allen Mitspielern, ein fünfter Spieler kann nicht beitreten.
+
+- **2v2:** Rot + Gold gegen Blau + Grün. Partner sitzen gegenüber und können einander nicht schlagen. Das Team gewinnt nach dem Fall beider gegnerischer Könige.
+- **1v1v1 / 1v1v1v1:** Jeder gegen jeden. Der letzte König gewinnt.
+- **3v1 Juggernaut:** Der Ersteller spielt den Boss mit drei Königstreffern, zwei Damen, die zusätzlich wie Springer ziehen, und dreifacher Bedenkzeit. Nach jedem Herausforderer zieht der Boss. Die ersten beiden Königstreffer verbrauchen den Zug des Angreifers, ohne dessen Figur zu versetzen. Der dritte Treffer besiegt den Boss.
+
+Die gemeinsame Variantenlogik liegt in docs/multiplayer-rules.js, die Oberfläche in docs/multiplayer.js. Der Server prüft Plätze, Zugehörigkeit, Züge, Treffer und Uhren; private Spielerschlüssel werden nicht an andere Spieler gesendet.
 
 ## GitHub Pages
 

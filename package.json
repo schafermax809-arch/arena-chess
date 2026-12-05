@@ -1,1 +1,12 @@
-{"name":"arena-chess","private":true,"type":"module","scripts":{"dev":"node server.mjs","dev:api":"node backend/dev-api.mjs","test":"node checks.mjs && node backend/tests/rooms.mjs","deploy:api":"npx wrangler@4.92.0 deploy --config backend/wrangler.jsonc","migrate:api":"npx wrangler@4.92.0 d1 migrations apply arena-rooms --remote --config backend/wrangler.jsonc"}}
+{
+  "name": "arena-chess",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "dev:api": "node backend/dev-api.mjs",
+    "test": "node checks.mjs && node backend/tests/rooms.mjs && node backend/tests/multiplayer.mjs",
+    "deploy:api": "npx wrangler@4.92.0 deploy --config backend/wrangler.jsonc",
+    "migrate:api": "npx wrangler@4.92.0 d1 migrations apply arena-rooms --remote --config backend/wrangler.jsonc"
+  }
+}
