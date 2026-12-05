@@ -1,0 +1,1 @@
+Mode thumbnail illustrations for arena. Chess-piece artwork derives from cburnett by Colin M. L. Burnett, recolored and composed into illustrations. GPL version 2 or later; see ../pieces/LICENSE.txt and ../pieces/NOTICE.txt. Regenerate with node scripts/build-thumbnails.mjs.

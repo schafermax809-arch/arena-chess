@@ -55,6 +55,10 @@ Echte farbige SVG-Figuren zeigen die Teams: Rot/Blau bei 2v2 und Bosskampf, indi
 
 Die vollständige Website liegt in `docs/`. In den Repository-Einstellungen unter **Pages** die Veröffentlichung von **main /docs** auswählen. Die Datei `docs/.nojekyll` deaktiviert Jekyll. Alle lokalen Assets verwenden relative Pfade und funktionieren auch unter einem Repository-Unterpfad.
 
+## Modus-Thumbnails
+
+Die neun Modus-Illustrationen liegen unter `docs/thumbnails/`. Sie sind SVGs mit eigenen Kompositionen für Duell, Teleport, Portale, Draft, Nebel, Teams, Sechseck, Viererbrett und Bosskampf. Mit `node scripts/build-thumbnails.mjs` lassen sie sich ohne zusätzliche Pakete neu erzeugen. Quellen und Lizenzhinweise stehen in `docs/thumbnails/NOTICE.txt`.
+
 ## Projektstruktur
 
 - `docs/app.js`: Oberfläche, Spielzustand und Eingaben.
