@@ -1,6 +1,6 @@
 import {Chess,MODES,NAMES,COLORS,swapPosition,draftFen,visibleSquares,pieceSVG,PORTAL_LAYOUTS,powerPosition,portalMoves,scanSquares} from './game.js';
 import {ArenaMotion} from './motion.js';
-import {OnlineRoom,ONLINE_MODES,createRoom,joinRoom,roomRequest,savedSeat,lastSeat} from './online.js';
+import {OnlineRoom,ONLINE_MODES,createRoom,joinRoom,roomRequest,savedSeat,lastSeat} from './online.js?v=cloudflare-1';
 const $=s=>document.querySelector(s);
 const motion=new ArenaMotion();
 let drag=null,suppressDragClick=0;

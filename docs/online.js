@@ -1,4 +1,4 @@
-export const ROOM_API=['127.0.0.1','localhost'].includes(location.hostname)?'http://127.0.0.1:4176/api':'https://arena-online-rooms.astral-dell-5385.chatgpt.site/api';
+export const ROOM_API=['127.0.0.1','localhost'].includes(location.hostname)?'http://127.0.0.1:4176/api':'https://arena-online.schafermax809.workers.dev/api';
 const PREFIX='arena.seat.';
 export const ONLINE_MODES=['classic','powers','chaos'];
 export function newSeatToken(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')}

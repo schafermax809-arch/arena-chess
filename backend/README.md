@@ -2,7 +2,23 @@
 
 Die Kernlogik läuft als zustandsloser HTTP-Dienst mit einer D1-Datenbank. `worker.js` ist ein Cloudflare-Workers-kompatibler Einstiegspunkt; `lib/arena.js` implementiert das Protokoll.
 
-Die produktive Instanz wird über Sites als Vinext-Server mit der Datenbankbindung `DB` betrieben. Der in `docs/online.js` konfigurierte API-Endpunkt ist öffentlich; Spielplätze werden durch zufällige Spielerschlüssel autorisiert. Der alte reine Design-Prototyp wird dafür nicht verwendet.
+Die produktive Instanz läuft direkt im kostenlosen Cloudflare-Workers-Tarif mit einer D1-Datenbank unter der Bindung `DB`. API: `https://arena-online.schafermax809.workers.dev/api`. Die Oberfläche liegt auf GitHub Pages. Der API-Endpunkt ist öffentlich; Spielplätze werden durch zufällige Spielerschlüssel autorisiert.
+
+## Cloudflare veröffentlichen
+
+Die Konfiguration liegt in `wrangler.jsonc`. Worker: `arena-online`, Datenbank: `arena-rooms`. Voraussetzung ist eine Wrangler-Anmeldung mit Zugriff auf das dort eingetragene Cloudflare-Konto. Die Konfiguration enthält keine Zugangsschlüssel. Aus dem Repository-Hauptverzeichnis:
+
+```sh
+npx wrangler@4.92.0 login --scopes account:read user:read workers_scripts:write d1:write
+npm run migrate:api
+npm run deploy:api
+```
+
+Migrationen immer vor dem Worker veröffentlichen. Die Datei `worker.js` benötigt weder Vinext noch Sites. Lokal wird weiterhin die unten beschriebene Test-API verwendet.
+
+Workers Free erlaubt derzeit 100.000 Anfragen pro Tag und 10 ms CPU-Zeit pro Anfrage. D1 enthält täglich 5 Millionen gelesene und 100.000 geschriebene Zeilen sowie 5 GB Gesamtspeicher. Bei ausgeschöpften kostenlosen Limits können Partien vorübergehend nicht erreichbar sein; es wurde kein kostenpflichtiger Tarif aktiviert. Die regelmäßigen Statusabfragen beider Spieler zählen mit. Aktuelle Grenzen: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [D1](https://developers.cloudflare.com/d1/platform/pricing/).
+
+Die frühere Sites-Instanz ist eine getrennte Umgebung. Ihre Räume werden beim Umzug nicht übertragen; für die neue Instanz neue Einladungslinks erstellen.
 
 ## Lokal testen
 

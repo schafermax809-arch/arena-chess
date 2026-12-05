@@ -1,0 +1,18 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.92.0/config-schema.json",
+  "name": "arena-online",
+  "main": "worker.js",
+  "account_id": "ad71faa301d879ca794c3e5445adb7cc",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "arena-rooms",
+      "database_id": "003f0468-0fc0-479f-96f4-4b0a3c3fea67",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}
