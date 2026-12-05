@@ -1,16 +1,28 @@
 # arena
 
-Eine ruhige Schacharena mit fünf Spielmodi, animierten Zügen, bewegten Portalen und Spezialfähigkeiten. Für zwei Menschen an einem Gerät.
+Eine ruhige Schacharena mit fünf Spielmodi, animierten Zügen, bewegten Portalen und Spezialfähigkeiten. Online mit Einladungslink oder zu zweit an einem Gerät.
+
+**[Arena spielen](https://schafermax809-arch.github.io/arena-chess/)**
+
+Online funktionieren **Klassisch, Fähigkeiten und Chaos**. Raum erstellen, Link kopieren und den Freund beitreten lassen. Keine Registrierung. Wiederbeitritt im selben Browser wird unterstützt; Online-Uhren laufen auf dem Server weiter.
 
 ## Lokal starten
 
-Voraussetzung: Node.js. Es müssen keine Pakete installiert werden.
+Voraussetzung: Node.js 24. Für die statische Oberfläche und den lokalen Testserver müssen keine Pakete installiert werden.
 
 ```sh
 npm run dev
 ```
 
 Die Vorschau öffnet sich unter `http://127.0.0.1:4175`.
+
+Für lokale Online-Räume zusätzlich in einem zweiten Terminal starten:
+
+```sh
+npm run dev:api
+```
+
+Die lokale Website verwendet dann Port 4176 als API. Die produktive Website verwendet den veröffentlichten Spielserver. Details: [backend/README.md](backend/README.md).
 
 ```sh
 npm test
@@ -35,13 +47,15 @@ Die vollständige Website liegt in `docs/`. In den Repository-Einstellungen unte
 - `docs/app.js`: Oberfläche, Spielzustand und Eingaben.
 - `docs/game.js`: Variantenregeln und Hilfsfunktionen.
 - `docs/motion.js`: Animationen, Partikel und optionale synthetisierte Klänge.
+- `docs/online.js`: Raumzugang, Wiederverbindung, Übertragung von Aktionen und Uhrabgleich.
+- `backend/`: serverseitige Regeln, Spielplatz-Autorisierung, Datenbankschema und Tests.
 - `docs/styles.css`, `docs/menu.css`, `docs/effects.css`: Layout und Darstellung.
 - `checks.mjs`: Prüfungen der Spielregeln und Varianten.
 - `server.mjs`: lokaler statischer Vorschau-Server.
 
 ## Grenzen des Prototyps
 
-Online-Partien, Konten und Ranglisten sind nicht verbunden. Ein Neuladen setzt die Partie zurück. Im Menü und in Dialogen pausieren die Uhren. Spezialzüge, Portaltransporte und Zurücknehmen beginnen die Erfassung von Stellungswiederholungen neu.
+Draft und Nebel sind lokal spielbar. Konten und Ranglisten sind nicht verbunden. Ein Neuladen setzt eine lokale Partie zurück; Online-Räume bleiben 24 Stunden verfügbar und sind im selben Browser wieder erreichbar. Online-Uhren laufen auch im Menü und bei Verbindungsabbrüchen weiter. Lokale Uhren pausieren in Dialogen. Spezialzüge, Portaltransporte und lokales Zurücknehmen beginnen die Erfassung von Stellungswiederholungen neu.
 
 ## Drittanbieter
 

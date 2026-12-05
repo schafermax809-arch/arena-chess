@@ -1,0 +1,101 @@
+import {Chess,swapPosition,powerPosition,portalMoves,PORTAL_LAYOUTS} from './rules.js';
+const MODES=new Set(['classic','powers','chaos']);
+const ORIGINS=new Set(['https://schafermax809-arch.github.io','http://127.0.0.1:4175','http://localhost:4175']);
+const TTL=86400000;
+const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
+const opposite=color=>color==='w'?'b':'w';
+const square=value=>typeof value==='string'&&/^[a-h][1-8]$/.test(value);
+const cleanName=value=>String(value||'').trim().replace(/[\p{Cc}\p{Cf}]/gu,'').slice(0,20)||'Spieler';
+const hash=async token=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),n=>n.toString(16).padStart(2,'0')).join('');
+function validToken(token){if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))fail(401,'Dein Spielerschlüssel fehlt. Öffne den Raum auf deinem bisherigen Gerät.');return token}
+function roomCode(){const bytes=crypto.getRandomValues(new Uint8Array(10)),alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from(bytes,b=>alphabet[b%32]).join('')}
+function initialState(name,mode,duration){return {mode,duration,phase:'waiting',players:{w:name,b:null},baseFen:new Chess().fen(),moves:[],fen:new Chess().fen(),clocks:{w:duration,b:duration},turnStartedAt:null,turn:'w',plies:0,abilities:{w:{swap:true,teleport:true,recall:true,energy:3},b:{swap:true,teleport:true,recall:true,energy:3}},captured:{w:[],b:[]},portalIndex:0,actions:[],ended:null,winner:null,lastEvent:null,receipts:[]}}
+export function settleClock(state,now){if(state.phase!=='playing'||!state.turnStartedAt)return false;const elapsed=Math.max(0,now-state.turnStartedAt)/1000;state.clocks[state.turn]=Math.max(0,state.clocks[state.turn]-elapsed);state.turnStartedAt=now;if(state.clocks[state.turn]===0){const chess=restoreChess(state);state.phase='finished';state.winner=chess.isInsufficientMaterial()?null:opposite(state.turn);state.ended=state.winner?`${state.players[state.winner]} gewinnt auf Zeit.`:'Remis nach Zeitablauf.';state.lastEvent={type:'timeout',id:crypto.randomUUID()};return true}return false}
+function restoreChess(s){const c=new Chess(s.baseFen);for(const move of s.moves)c.move(move);return c}
+function finish(s,c){const noMoves=s.mode==='chaos'?!portalMoves(c,PORTAL_LAYOUTS[s.portalIndex]).length:!c.moves().length;if(noMoves){if(c.isCheck()){s.winner=opposite(c.turn());s.ended=`${s.players[s.winner]} gewinnt durch Schachmatt.`}else s.ended='Remis durch Patt.'}else if(c.isInsufficientMaterial())s.ended='Remis: zu wenig Material.';else if(c.isThreefoldRepetition())s.ended='Remis durch dreifache Wiederholung.';else if(c.isDraw())s.ended='Remis.';if(s.ended)s.phase='finished'}
+export function applyAction(s,color,action,id,now){
+  if(s.phase!=='playing')fail(409,s.phase==='waiting'?'Dein Gegenüber ist noch nicht beigetreten.':'Diese Partie ist beendet.');
+  if(action?.type==='resign'){s.phase='finished';s.winner=opposite(color);s.ended=`${s.players[s.winner]} gewinnt durch Aufgabe.`;s.lastEvent={id,type:'resign',color};return}
+  if(s.turn!==color)fail(409,'Dein Gegenüber ist am Zug.');
+  const c=restoreChess(s);let event;
+  if(action?.type==='move'){
+    if(!square(action.from)||!square(action.to)||!['q','r','b','n'].includes(action.promotion||'q'))fail(400,'Dieser Zug ist ungültig.');
+    let variant=null;if(s.mode==='chaos'){variant=portalMoves(c,PORTAL_LAYOUTS[s.portalIndex]).find(m=>m.from===action.from&&m.to===action.to&&(!m.promotion||m.promotion===(action.promotion||'q')));if(!variant)fail(400,'Dieser Portalzug ist nicht möglich.')}
+    let move;try{move=c.move({from:action.from,to:action.to,promotion:action.promotion||'q'})}catch{fail(400,'Dieser Zug ist nicht möglich.')}
+    if(move.captured)s.captured[opposite(color)].push(move.captured);
+    s.moves.push(move.san);if(variant?.transported){c.load(variant.fen);s.baseFen=c.fen();s.moves=[]}
+    s.plies++;s.actions.push({number:s.plies,from:move.from,to:move.to,exit:variant?.exit,san:move.san+(variant?.transported?` ↝ ${variant.exit}`:''),color});
+    event={id,type:'move',from:move.from,to:move.to,exit:variant?.exit,portalEntry:variant?.transported?move.to:null,capture:!!move.captured,color};
+  }else if(['swap','teleport','recall'].includes(action?.type)){
+    const type=action.type,cost=type==='swap'?1:2,ability=s.abilities[color];
+    if(s.mode!=='powers'||!ability[type]||ability.energy<cost)fail(400,'Diese Fähigkeit steht dir nicht zur Verfügung.');
+    if(!square(action.to)||(type!=='recall'&&!square(action.from)))fail(400,'Wähle gültige Felder.');
+    if(type==='recall'&&!s.captured[color].includes(action.piece))fail(400,'Diese Figur wurde nicht geschlagen.');
+    const fen=type==='swap'?swapPosition(c,action.from,action.to):powerPosition(c,type,action.from,action.to,action.piece);
+    if(!fen)fail(400,'Dieser Spezialzug ist nicht möglich. Dein König muss geschützt bleiben.');
+    if(type==='recall')s.captured[color].splice(s.captured[color].indexOf(action.piece),1);
+    c.load(fen);s.baseFen=fen;s.moves=[];ability[type]=false;ability.energy-=cost;s.plies++;
+    s.actions.push({special:`${s.players[color]}: ${type==='swap'?`Figurentausch ${action.from} ↔ ${action.to}`:type==='teleport'?`Teleport ${action.from} → ${action.to}`:`Wiederkehr auf ${action.to}`}`});
+    event={id,type,from:action.from,to:action.to,color};
+  }else fail(400,'Diese Aktion wird nicht unterstützt.');
+  s.fen=c.fen();s.turn=c.turn();s.turnStartedAt=now;
+  if(s.mode==='chaos'&&s.plies%6===0){s.portalIndex=(s.portalIndex+1)%PORTAL_LAYOUTS.length;s.actions.push({special:'Die Portale sind gewandert.'});event.portalShift=true}
+  s.lastEvent=event;finish(s,c);
+  if(s.plies>=600&&!s.ended){s.phase='finished';s.ended='Remis nach 600 Zügen.'}
+}
+function publicState(row,color,now){const s=JSON.parse(row.state);settleClock(s,now);return {room:row.id,you:color,revision:row.revision,expiresAt:row.expires_at,serverNow:now,...Object.fromEntries(['mode','duration','phase','players','fen','clocks','turn','plies','abilities','captured','portalIndex','actions','ended','winner','lastEvent'].map(k=>[k,s[k]])),presence:{w:now-row.seen_w<20000,b:!!row.guest_hash&&now-row.seen_b<20000}}}
+async function load(db,id,now){const row=await db.prepare('SELECT * FROM arena_rooms WHERE id=?1').bind(id).first();if(!row)fail(404,'Diesen Raum gibt es nicht. Prüfe deinen Einladungslink.');if(row.expires_at<=now)fail(410,'Dieser Raum ist abgelaufen. Erstelle eine neue Partie.');return row}
+async function readBody(request){if(+(request.headers.get('Content-Length')||0)>4096)fail(413,'Die Anfrage ist zu groß.');const text=await request.text();if(text.length>4096)fail(413,'Die Anfrage ist zu groß.');try{return JSON.parse(text)}catch{fail(400,'Die Anfrage ist ungültig.')}}
+async function update(db,row,state,guestHash=row.guest_hash,now=Date.now()){
+  const r=await db.prepare('UPDATE arena_rooms SET state=?1,revision=revision+1,guest_hash=?2 WHERE id=?3 AND revision=?4').bind(JSON.stringify(state),guestHash,row.id,row.revision).run();
+  if(r.meta.changes!==1)fail(409,'Das Brett hat sich inzwischen geändert. Es wird aktualisiert.');return {...row,state:JSON.stringify(state),revision:row.revision+1,guest_hash:guestHash};
+}
+export async function handleArena(request,env,{now=Date.now()}={}){
+  const origin=request.headers.get('Origin');const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,X-Arena-Token','Access-Control-Max-Age':'600'};
+  if(origin&&ORIGINS.has(origin))headers['Access-Control-Allow-Origin']=origin;
+  const respond=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
+  try{
+    if(origin&&!ORIGINS.has(origin))fail(403,'Diese Herkunft ist nicht freigegeben.');
+    if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
+    const path=new URL(request.url).pathname.replace(/^\/api/,'');
+    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:1,ok:true});
+    const db=env.DB;if(!db)fail(503,'Der Spielserver wird gerade vorbereitet. Bitte versuche es gleich erneut.');
+    if(path==='/rooms'&&request.method==='POST'){
+      const body=await readBody(request),token=validToken(body.token),hostHash=await hash(token);
+      if(!MODES.has(body.mode)||![180,300,600,900].includes(body.duration))fail(400,'Wähle einen verfügbaren Online-Modus und eine gültige Bedenkzeit.');
+      const previous=await db.prepare('SELECT * FROM arena_rooms WHERE host_hash=?1').bind(hostHash).first();if(previous&&previous.expires_at>now)return respond(publicState(previous,'w',now));
+      const ip=request.headers.get('CF-Connecting-IP')||request.headers.get('oai-authenticated-user-id')||'shared';const key=await hash(`${ip}:${Math.floor(now/3600000)}`);
+      const limit=await db.prepare('INSERT INTO arena_limits (key,n,expires_at) VALUES (?1,1,?2) ON CONFLICT(key) DO UPDATE SET n=n+1 RETURNING n').bind(key,now+3600000).first();if(limit.n>30)fail(429,'Zu viele neue Räume. Bitte probiere es später erneut.');
+      await db.batch([db.prepare('DELETE FROM arena_rooms WHERE expires_at<?1').bind(now),db.prepare('DELETE FROM arena_limits WHERE expires_at<?1').bind(now)]);
+      const id=roomCode(),state=initialState(cleanName(body.name),body.mode,body.duration);
+      await db.prepare('INSERT INTO arena_rooms (id,host_hash,state,revision,expires_at,seen_w,seen_b) VALUES (?1,?2,?3,0,?4,?5,0)').bind(id,hostHash,JSON.stringify(state),now+TTL,now).run();
+      return respond(publicState({id,host_hash:hostHash,guest_hash:null,state:JSON.stringify(state),revision:0,expires_at:now+TTL,seen_w:now,seen_b:0},'w',now),201);
+    }
+    const match=/^\/rooms\/([A-HJ-NP-Z2-9]{10})(?:\/(join|actions))?$/.exec(path);if(!match)fail(404,'Diese Adresse gibt es nicht.');
+    const [,id,operation]=match;let row=await load(db,id,now);
+    if(!operation&&request.method==='GET'&&!request.headers.get('X-Arena-Token')){const s=JSON.parse(row.state);return respond({room:id,mode:s.mode,duration:s.duration,host:s.players.w,phase:s.phase,full:!!row.guest_hash,expiresAt:row.expires_at})}
+    if(operation==='join'&&request.method==='POST'){
+      const body=await readBody(request),guestHash=await hash(validToken(body.token));
+      if(guestHash===row.host_hash||guestHash===row.guest_hash)return respond(publicState(row,guestHash===row.host_hash?'w':'b',now));
+      if(row.guest_hash)fail(409,'Dieser Raum ist schon voll. Nutze deinen ursprünglichen Browser zum Wiederbeitritt.');
+      const state=JSON.parse(row.state);if(state.phase!=='waiting')fail(409,'Diese Partie nimmt keine weiteren Spieler auf.');state.players.b=cleanName(body.name);state.phase='playing';state.turnStartedAt=now;
+      row=await update(db,row,state,guestHash,now);await db.prepare('UPDATE arena_rooms SET seen_b=?1 WHERE id=?2').bind(now,id).run();row.seen_b=now;return respond(publicState(row,'b',now));
+    }
+    const tokenHash=await hash(validToken(request.headers.get('X-Arena-Token'))),color=tokenHash===row.host_hash?'w':tokenHash===row.guest_hash?'b':null;if(!color)fail(403,'Du hast keinen Spielplatz in diesem Raum. Öffne deinen ursprünglichen Einladungslink auf demselben Gerät.');
+    if(!operation&&request.method==='GET'){
+      const column=color==='w'?'seen_w':'seen_b';if(now-row[column]>8000){await db.prepare(`UPDATE arena_rooms SET ${column}=?1 WHERE id=?2 AND ${column}<?3`).bind(now,id,now-8000).run();row[column]=now}
+      const state=JSON.parse(row.state);if(settleClock(state,now)){try{row=await update(db,row,state)}catch(error){if(error.status!==409)throw error;row=await load(db,id,now)}}
+      return respond(publicState(row,color,now));
+    }
+    if(operation==='actions'&&request.method==='POST'){
+      const body=await readBody(request),state=JSON.parse(row.state);
+      if(typeof body.id!=='string'||!/^[a-f0-9-]{36}$/.test(body.id))fail(400,'Die Zugkennung ist ungültig.');
+      if(state.receipts.some(r=>r.id===body.id&&r.color===color))return respond(publicState(row,color,now));
+      if(body.revision!==row.revision)fail(409,'Das Brett wurde aktualisiert. Bitte prüfe deinen Zug noch einmal.');
+      if(!settleClock(state,now))applyAction(state,color,body.action,body.id,now);
+      state.receipts.push({id:body.id,color});state.receipts=state.receipts.slice(-12);row=await update(db,row,state);
+      return respond(publicState(row,color,now));
+    }
+    fail(405,'Diese Methode ist nicht erlaubt.');
+  }catch(error){return respond({error:error.status?error.message:'Der Spielserver konnte die Anfrage gerade nicht verarbeiten.'},error.status||500)}
+}

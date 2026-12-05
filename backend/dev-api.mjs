@@ -1,0 +1,5 @@
+import http from 'node:http';
+import {handleArena} from './lib/arena.js';
+import {testDatabase} from './lib/local-db.mjs';
+const DB=testDatabase();
+http.createServer(async(req,res)=>{try{const chunks=[];for await(const chunk of req){chunks.push(chunk);if(chunks.reduce((n,c)=>n+c.length,0)>8192){res.writeHead(413);res.end();return}}const body=Buffer.concat(chunks),headers=new Headers();for(const [key,value]of Object.entries(req.headers))if(value)headers.set(key,Array.isArray(value)?value.join(','):value);headers.set('CF-Connecting-IP','127.0.0.1');const request=new Request('http://127.0.0.1:4176'+req.url,{method:req.method,headers,...(!['GET','HEAD'].includes(req.method)?{body}: {})});const response=await handleArena(request,{DB});res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()))}catch(error){res.writeHead(500);res.end('Lokaler API-Fehler')}}).listen(4176,'127.0.0.1',()=>console.log('Local API: http://127.0.0.1:4176/api'));
