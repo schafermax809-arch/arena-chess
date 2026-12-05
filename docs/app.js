@@ -1,7 +1,8 @@
 import {Chess,MODES,NAMES,COLORS,swapPosition,draftFen,visibleSquares,pieceSVG,PORTAL_LAYOUTS,powerPosition,portalMoves,scanSquares} from './game.js?v=clean-1';
 import {ArenaMotion} from './motion.js';
 import {OnlineRoom,ONLINE_MODES,createRoom,joinRoom,roomRequest,savedSeat,lastSeat} from './online.js?v=hex-1';
-import {Multiplayer} from './multiplayer.js?v=clean-1';
+import {Multiplayer} from './multiplayer.js?v=arena-1';
+import {applyArenaSkin} from './arena-skins.js';
 import {isMulti} from './multiplayer-rules.js?v=hex-1';
 let multiplayer;
 const $=s=>document.querySelector(s);
@@ -38,12 +39,13 @@ function renderBoard(){
     const square=file+rank,piece=chess.get(square),isVisible=!fog||(!covered&&visible.has(square));
     const powerTarget=!ended&&((targetPower==='teleport'&&selected&&powerPosition(chess,'teleport',selected,square))||(targetPower==='recall'&&powerPosition(chess,'recall',null,square,recallType)));
     const pairIndex=mode==='chaos'?PORTAL_LAYOUTS[portalIndex].findIndex(pair=>pair.includes(square)):-1;
-    const classes=['square',('abcdefgh'.indexOf(file)+rank)%2===1?'dark':'',!isVisible?'fogged':'',selected===square?'selected':'',swapFirst===square?'swap-picked':'',possible.some(m=>m.to===square)||powerTarget?'legal':'',(!fog&&last&&(last.from===square||(last.exit||last.to)===square))?'last':'',check===square&&isVisible?'check':'',pairIndex>=0?'portal portal-'+pairIndex:'',revealed.includes(square)?'scanned':'',targetPower==='scan'?'scan-target':''].join(' ');
+    const classes=['square',('abcdefgh'.indexOf(file)+rank)%2===1?'dark':'',mode==='draft'&&(rank<=2||rank>=7)?'arena-deploy':'',!isVisible?'fogged':'',selected===square?'selected':'',swapFirst===square?'swap-picked':'',possible.some(m=>m.to===square)||powerTarget?'legal':'',(!fog&&last&&(last.from===square||(last.exit||last.to)===square))?'last':'',check===square&&isVisible?'check':'',pairIndex>=0?'portal portal-'+pairIndex:'',revealed.includes(square)?'scanned':'',targetPower==='scan'?'scan-target':''].join(' ');
     const label=isVisible?`${square}${piece?`, ${COLORS[piece.color]} ${NAMES[piece.type]}`:', leer'}`:`${square}, im Nebel`;
     return `<button class="${classes}" data-square="${square}" aria-label="${label}${pairIndex>=0?`, Portal ${pairIndex===0?'A':'B'}`:''}" aria-pressed="${selected===square||swapFirst===square}">${pairIndex>=0?`<span class="portal-vortex" aria-hidden="true"><i></i><i></i><i></i></span><span class="portal-marker" aria-hidden="true">${pairIndex===0?'A':'B'}</span>`:''}${isVisible&&piece?pieceSVG(piece.type,piece.color):''}</button>`;
   }).join('')).join('');
   $('#ranks').innerHTML=ranks.map(r=>`<span>${r}</span>`).join('');$('#files').innerHTML=files.map(f=>`<span>${f}</span>`).join('');
   $('#board-cover').hidden=!covered;$('#handoff-title').textContent=`${players[chess.turn()]} ist dran.`;
+  applyArenaSkin($('#board'),mode,{energy:abilities[chess.turn()].energy});
 }
 function renderSide(){
   const m=MODES[mode];$('#game-mode-title').textContent=m.name;$('#side-title').textContent=m.name;

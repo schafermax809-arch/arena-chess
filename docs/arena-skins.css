@@ -1,0 +1,106 @@
+/* Each skin is scoped to the active arena. Geometry and hit targets stay intact. */
+#game-view[data-arena],#multiplayer-view[data-arena]{
+  --arena-accent:#7c684b;--arena-light:#eee6d5;--arena-mid:#b9c9b3;--arena-dark:#8f9681;
+  --arena-surface:#faf8f2;--arena-edge:#d6cdbb;--arena-halo:#9b7a3c16;
+  --arena-mark:#49738f;--arena-last:#a4bfab;
+}
+#game-view[data-arena=powers]{
+  --arena-accent:#8970a9;--arena-light:#ece7f1;--arena-dark:#8f859f;
+  --arena-surface:#faf8fc;--arena-edge:#d6cce2;--arena-halo:#9e7bd72a;--arena-mark:#654690;
+}
+#game-view[data-arena=chaos]{
+  --arena-accent:#397e85;--arena-light:#e4eeea;--arena-dark:#729696;
+  --arena-surface:#f5faf8;--arena-edge:#bfcfc9;--arena-halo:#478b9a24;--arena-mark:#125d68;
+}
+#game-view[data-arena=draft]{
+  --arena-accent:#927b41;--arena-light:#eee7d2;--arena-dark:#a8a38b;
+  --arena-surface:#fbf9f0;--arena-edge:#d9cfb0;--arena-halo:#ab93401c;--arena-mark:#6e6539;
+}
+#game-view[data-arena=fog]{
+  --arena-accent:#5c8575;--arena-light:#dbe5d9;--arena-dark:#657f71;
+  --arena-surface:#f3f7f2;--arena-edge:#bdcfc0;--arena-halo:#688c7824;--arena-mark:#335f4b;
+}
+#multiplayer-view[data-arena=teams]{
+  --arena-accent:#608785;--arena-light:#e7e9e2;--arena-dark:#91a299;
+  --arena-surface:#f7faf6;--arena-edge:#cad5cd;--arena-halo:#728d7a12;
+}
+#multiplayer-view[data-arena=three]{
+  --arena-accent:#72875e;--arena-light:#e7ebd8;--arena-mid:#bdcbb0;--arena-dark:#87a08c;
+  --arena-surface:#f8faf1;--arena-edge:#d0d7bc;--arena-halo:#8d996522;
+}
+#multiplayer-view[data-arena=four]{
+  --arena-accent:#63849d;--arena-light:#e4e9ec;--arena-dark:#91a6b5;
+  --arena-surface:#f6f9fb;--arena-edge:#c9d4db;--arena-halo:#698fa324;
+}
+#multiplayer-view[data-arena=juggernaut]{
+  --arena-accent:#9b6653;--arena-light:#a9a19a;--arena-dark:#535452;
+  --arena-surface:#faf6f0;--arena-edge:#d7c6b7;--arena-halo:#ad654b22;--arena-mark:#f4d7a1;--arena-last:#bb9a72;
+}
+[data-arena] .board-card,[data-arena] .side-card,[data-arena] .multi-board-panel,[data-arena] .multi-sidebar{
+  background:var(--arena-surface);border-color:var(--arena-edge);
+}
+[data-arena] .player-row.active .clock{background:color-mix(in srgb,var(--arena-accent) 10%,#fff);box-shadow:0 0 0 1px var(--arena-edge);color:var(--arena-accent)}
+[data-arena] .mode-picker button[aria-selected=true]{border-color:var(--arena-accent);color:var(--arena-accent)}
+[data-arena] .mode-picker .tab-dot{background:var(--arena-accent)}
+[data-arena] .ranks,[data-arena] .files{color:var(--arena-accent);z-index:2;opacity:.7}
+[data-arena] .board-card:has(.square.selected){border-color:var(--arena-accent)}
+.arena-decoration{position:absolute;pointer-events:none;z-index:0}
+.arena-decoration svg{display:block;width:100%;height:100%;overflow:visible}
+.board-wrap>.arena-decoration{inset:0 0 24px 22px;z-index:2}
+#board[data-arena]{position:relative;z-index:1;overflow:visible;border-radius:2px;box-shadow:0 0 0 5px var(--arena-edge),0 0 0 10px var(--arena-surface),0 15px 32px -12px #25312638,0 0 55px var(--arena-halo)}
+#board[data-arena] .square{background-color:var(--arena-light)}
+#board[data-arena] .square.dark{background-color:var(--arena-dark)}
+#board[data-arena] .square.check{background-color:#bf7b73}
+#board[data-arena] .square.selected{box-shadow:inset 0 0 0 3px var(--arena-mark)}
+#board[data-arena] .square.legal:before{background:color-mix(in srgb,var(--arena-mark) 65%,transparent)}
+#board[data-arena] .square.legal:has(.piece):before{background:transparent;border-color:var(--arena-mark)}
+#board[data-arena] .square.last:after{background:color-mix(in srgb,var(--arena-mark) 23%,transparent)}
+#board[data-arena=classic]{box-shadow:0 0 0 5px #b29d7c,0 0 0 10px #e1d5bc,0 0 0 12px #796343,0 15px 30px -10px #39312340}
+#board[data-arena=powers]{box-shadow:0 0 0 5px #c5b7d8,0 0 0 10px #e9e1ef,0 18px 30px -12px #5f457140,0 0 42px #9f78d42b}
+#game-view[data-arena=powers] .ability-icon{color:#8f71b2;background:#efe8f6;border-color:#d6c7e4}
+#game-view[data-arena=powers] .energy-meter i.charged{background:#a98bc8;box-shadow:0 0 7px #b495d566}
+#game-view[data-arena=chaos] .arena-orbit{animation:arena-flow 6s linear infinite}
+#game-view[data-arena=chaos] .portal-0 .portal-vortex i{border-color:#b0f2e6;box-shadow:0 0 9px #65bfbd66,inset 0 0 10px #74d4cf55}
+#game-view[data-arena=chaos] .portal-0 .portal-marker{color:#d5fff2;background:#30696ad6}
+#game-view[data-arena=chaos] .portal-swatch.a{color:#b4e7df;background:#407d80}
+#game-view[data-arena=draft] .square.arena-deploy{background-image:linear-gradient(135deg,#a58a3814 25%,transparent 25%,transparent 75%,#a58a3814 75%);background-size:12px 12px}
+#game-view[data-arena=draft] .square[data-square$="2"],#game-view[data-arena=draft] .square[data-square$="7"]{border-bottom:1px dashed #756c4555;border-top:1px dashed #756c4555}
+#board[data-arena=fog] .square.fogged{background-color:#9caea6;background-image:radial-gradient(ellipse at 30% 20%,#e0e9df44,transparent 90%)}
+#board[data-arena=fog] .square.fogged.dark{background-color:#748d80}
+#game-view[data-arena=fog] .board-wrap:before{content:'';position:absolute;inset:-28px -24px 0 0;background:radial-gradient(ellipse at 50% 50%,transparent 56%,#becfbd22 69%,transparent 74%);pointer-events:none}
+#game-view[data-arena=fog] .board-cover{background:#d6e2d9f5}
+.arena-decoration[data-energy="0"] .arena-gems path,.arena-decoration[data-energy="1"] .arena-gems path:nth-child(n+2),.arena-decoration[data-energy="2"] .arena-gems path:nth-child(3){opacity:.15}
+.multi-board-frame{padding:8px;border-radius:8px;background:radial-gradient(ellipse at center,var(--arena-halo),transparent 72%)}
+.multi-board[data-arena]{position:relative;--camp-strength:14%;background:transparent}
+.multi-board>.arena-decoration{inset:0}
+.multi-board>.multi-square,.multi-board>.multi-void{z-index:1}
+.multi-board>.hex-canvas{z-index:1}
+.multi-board[data-arena] .multi-square{--tile:var(--arena-light);background-color:var(--tile)}
+.multi-board[data-arena] .multi-square.dark{--tile:var(--arena-dark)}
+.multi-board[data-arena] .hex-light{--tile:var(--arena-light)}
+.multi-board[data-arena] .hex-mid{--tile:var(--arena-mid)}
+.multi-board[data-arena] .hex-dark{--tile:var(--arena-dark)}
+.arena-camp-red{--camp:#b34f4d}.arena-camp-blue{--camp:#3f7cb7}.arena-camp-gold{--camp:#bc993f}.arena-camp-green{--camp:#4d9776}
+.multi-board[data-arena] .arena-camp{background-color:color-mix(in srgb,var(--camp) var(--camp-strength),var(--tile))}
+.multi-board[data-arena] .hex-square{background-color:var(--tile)}
+.multi-board[data-arena] .hex-square.arena-camp{background-color:color-mix(in srgb,var(--camp) 13%,var(--tile))}
+.multi-board[data-arena] .multi-square.last,.multi-board[data-arena] .hex-square.last{background-color:var(--arena-last)}
+.multi-board[data-arena] .multi-square.last.dark{background-color:color-mix(in srgb,var(--arena-last) 65%,var(--arena-dark))}
+.multi-board[data-arena] .multi-square.selected{box-shadow:inset 0 0 0 3px var(--arena-mark)}
+.multi-board[data-arena] .hex-square.selected,.multi-board[data-arena] .hex-square:focus-visible{background-color:#99bdd1}
+.multi-board[data-arena] .legal:before{background-color:var(--arena-mark);opacity:.7}
+.multi-board[data-arena] .legal:has(.multi-piece):before{background:transparent;opacity:1;border-color:#bc5b51}
+.multi-board[data-arena] .multi-coordinate{color:#283b40;opacity:.44}
+.multi-board[data-arena] .hex-coordinate{color:#253d2f;opacity:.48}
+.multi-board[data-arena=juggernaut]{--camp-strength:22%}
+.multi-board[data-arena=juggernaut] .multi-square{box-shadow:inset 0 0 0 .5px #ffffff0f}
+.multi-board[data-arena=juggernaut] .multi-square.king-square{box-shadow:inset 0 0 0 1px var(--seat)}
+.multi-board[data-arena=juggernaut] .multi-square.selected{box-shadow:inset 0 0 0 3px var(--arena-mark)}
+.multi-board[data-arena=juggernaut] .multi-coordinate{color:#fff3dd;opacity:.5}
+.multi-board[data-arena=juggernaut] .arena-embers{animation:arena-embers 5s ease-in-out infinite alternate}
+.arena-decoration[data-boss-hp="2"] .arena-life-3,.arena-decoration[data-boss-hp="1"] .arena-life-2,.arena-decoration[data-boss-hp="1"] .arena-life-3,.arena-decoration[data-boss-hp="0"] .arena-life{opacity:.12}
+@keyframes arena-flow{to{stroke-dashoffset:-96}}
+@keyframes arena-embers{to{opacity:.15;transform:translateY(-8px)}}
+@media(max-width:600px){#board[data-arena]{box-shadow:0 0 0 3px var(--arena-edge),0 0 0 7px var(--arena-surface),0 12px 22px -12px #25312638}.board-wrap{margin-top:12px;margin-bottom:8px}.arena-decoration svg{overflow:visible}}
+@media(max-width:420px){.board-wrap>.arena-decoration{left:17px}}
+@media(prefers-reduced-motion:reduce){.arena-decoration *{animation:none!important;transition:none!important}}

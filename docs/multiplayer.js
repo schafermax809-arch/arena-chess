@@ -1,6 +1,7 @@
 import {MULTI_MODES,SEAT_NAMES,PIECE_NAMES,SEATS,seatIds,validCell,cell,label,multiMoves,friendly} from './multiplayer-rules.js?v=hex-1';
 import {hexCells,hexRotate,hexLabel,isHex} from './hex-rules.js';
 import {armyColor,seatName} from './multiplayer-colors.js';
+import {applyArenaSkin,arenaCamp,hexCamp} from './arena-skins.js';
 import {OnlineRoom,createRoom,joinRoom,lastSeat} from './online.js?v=hex-1';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const time=value=>{const n=Math.max(0,Math.ceil(value));return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`};
@@ -66,17 +67,19 @@ export class Multiplayer{
       let x=col,y=row;for(let i=0;i<this.rotation;i++)[x,y]=[13-y,x];
       if(!validCell(s.mode,x,y)){html+='<span class="multi-void" aria-hidden="true"></span>';continue}
       const square=cell(x,y),piece=board[square],selected=square===this.selected,legal=moves.includes(square),recent=last?.type==='move'&&(last.from===square||last.to===square);
-      html+=`<button class="multi-square ${(x+y)%2?'dark':''} ${piece?'seat-'+piece.owner:''} ${selected?'selected':''} ${legal?'legal':''} ${recent?'last':''} ${piece?.type==='k'?'king-square':''}" data-multi-square="${square}" aria-label="${label(square)}, ${piece?`${seatName(s.mode,piece.owner)} ${PIECE_NAMES[piece.type]}`:'leer'}${legal?', möglicher Zug':''}" aria-pressed="${selected}">${piece?pieceHTML(piece,s.mode):''}${piece&&(s.mode==='teams'||(s.mode==='juggernaut'&&piece.owner!=='p0'))?`<span class="multi-owner-marker" aria-hidden="true">${s.mode==='teams'?(+piece.owner[1]<2?1:2):piece.owner[1]}</span>`:''}<span class="multi-coordinate" aria-hidden="true">${label(square)}</span></button>`;
+      html+=`<button class="multi-square ${(x+y)%2?'dark':''} ${piece?'seat-'+piece.owner:''} ${selected?'selected':''} ${legal?'legal':''} ${recent?'last':''} ${piece?.type==='k'?'king-square':''}${arenaCamp(s.mode,x,y)}" data-multi-square="${square}" aria-label="${label(square)}, ${piece?`${seatName(s.mode,piece.owner)} ${PIECE_NAMES[piece.type]}`:'leer'}${legal?', möglicher Zug':''}" aria-pressed="${selected}">${piece?pieceHTML(piece,s.mode):''}${piece&&(s.mode==='teams'||(s.mode==='juggernaut'&&piece.owner!=='p0'))?`<span class="multi-owner-marker" aria-hidden="true">${s.mode==='teams'?(+piece.owner[1]<2?1:2):piece.owner[1]}</span>`:''}<span class="multi-coordinate" aria-hidden="true">${label(square)}</span></button>`;
     }
     this.find('#multi-board').innerHTML=html;
+    applyArenaSkin(this.find('#multi-board'),s.mode,{rotation:this.rotation,hp:s.multi.hp});
   }
   renderHexBoard(){
     const s=this.state,moves=this.selected?multiMoves(s,this.selected):[],last=s.lastEvent,board=this.find('#multi-board');
     board.classList.add('hex-board');
     board.innerHTML='<div class="hex-canvas">'+hexCells().map(([q,r])=>{
       const square=q+','+r,piece=s.multi.board[square],[a,b]=hexRotate(q,r,this.rotation),x=50+Math.sqrt(3)*(a+b/2)*3.36,y=50+1.5*b*3.36,legal=moves.includes(square),selected=this.selected===square,recent=last?.type==='move'&&(last.from===square||last.to===square);
-      return '<button class="hex-square '+['hex-light','hex-mid','hex-dark'][((q-r)%3+3)%3]+' '+(piece?'seat-'+piece.owner:'')+' '+(legal?'legal':'')+' '+(selected?'selected':'')+' '+(recent?'last':'')+' '+(piece?.type==='k'?'king-square':'')+'" style="left:'+x+'%;top:'+y+'%" data-multi-square="'+square+'" aria-label="'+hexLabel(square)+', '+(piece?seatName(s.mode,piece.owner)+' '+PIECE_NAMES[piece.type]:'leer')+(legal?', möglicher Zug':'')+'" aria-pressed="'+selected+'">'+(piece?pieceHTML(piece,s.mode):'')+'<span class="hex-coordinate" aria-hidden="true">'+hexLabel(square)+'</span></button>';
+      return '<button class="hex-square '+['hex-light','hex-mid','hex-dark'][((q-r)%3+3)%3]+' '+(piece?'seat-'+piece.owner:'')+' '+(legal?'legal':'')+' '+(selected?'selected':'')+' '+(recent?'last':'')+' '+(piece?.type==='k'?'king-square':'')+hexCamp(q,r)+'" style="left:'+x+'%;top:'+y+'%" data-multi-square="'+square+'" aria-label="'+hexLabel(square)+', '+(piece?seatName(s.mode,piece.owner)+' '+PIECE_NAMES[piece.type]:'leer')+(legal?', möglicher Zug':'')+'" aria-pressed="'+selected+'">'+(piece?pieceHTML(piece,s.mode):'')+'<span class="hex-coordinate" aria-hidden="true">'+hexLabel(square)+'</span></button>';
     }).join('')+'</div>';
+    applyArenaSkin(board,s.mode,{rotation:this.rotation});
   }
   choose(square){if(!this.canPlay)return;const piece=this.state.multi.board[square];if(this.selected&&multiMoves(this.state,this.selected).includes(square)){const from=this.selected;this.selected=null;this.renderBoard();this.room.command({type:'move',from,to:square});return}this.selected=piece?.owner===this.state.you&&this.selected!==square?square:null;this.renderBoard()}
 }
