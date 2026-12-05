@@ -4,7 +4,7 @@ Eine ruhige Schacharena mit neun Spielmodi, animierten Zügen, bewegten Portalen
 
 **[Arena spielen](https://schafermax809-arch.github.io/arena-chess/)**
 
-Online funktionieren **Klassisch, Fähigkeiten, Chaos, 2v2, 1v1v1, 1v1v1v1 und 3v1 Juggernaut**. Raum erstellen, Link kopieren und den Freund beitreten lassen. Keine Registrierung. Wiederbeitritt im selben Browser wird unterstützt; Online-Uhren laufen auf dem Server weiter.
+Online funktionieren **Klassisch, Fähigkeiten, Chaos, Draft, Nebel, 2v2, 1v1v1, 1v1v1v1 und 3v1 Juggernaut**. Raum erstellen, Link kopieren und den Freund beitreten lassen. Keine Registrierung. Wiederbeitritt im selben Browser wird unterstützt; Online-Uhren laufen auf dem Server weiter.
 
 ## Lokal starten
 
@@ -31,10 +31,10 @@ npm test
 ## Spielmodi
 
 - **Klassisch:** vertraute Schachregeln, inklusive Rochade und Bauernumwandlung.
-- **Fähigkeiten:** drei Energiepunkte für Figurentausch, Teleport und Wiederkehr.
+- **Fähigkeiten:** vier wiederverwendbare Fähigkeiten mit Energieaufladung und Abklingzeiten: Figurentausch, Teleport, Wiederkehr und Bauernvorstoß.
 - **Chaos:** zwei Portalpaare transportieren Figuren und wandern alle drei Runden.
 - **Draft:** Beide wählen sieben Offiziere mit jeweils 31 Punkten Budget.
-- **Nebel:** eingeschränkte Sicht, verdeckter Seitenwechsel und einmalige Aufklärung.
+- **Nebel:** eingeschränkte Sicht und einmalige Aufklärung. Online werden nur sichtbare Figuren übertragen; lokal gibt es einen verdeckten Seitenwechsel.
 
 Figuren können angeklickt oder gezogen werden. Der Ton lässt sich oben einschalten. Die Effekte berücksichtigen die Systemeinstellung für reduzierte Bewegung.
 
@@ -72,7 +72,7 @@ Die neun Modus-Illustrationen liegen unter `docs/thumbnails/`. Sie sind SVGs mit
 
 ## Grenzen des Prototyps
 
-Draft und Nebel sind lokal spielbar. Konten und Ranglisten sind nicht verbunden. Ein Neuladen setzt eine lokale Partie zurück; Online-Räume bleiben 24 Stunden verfügbar und sind im selben Browser wieder erreichbar. Online-Uhren laufen auch im Menü und bei Verbindungsabbrüchen weiter. Lokale Uhren pausieren in Dialogen. Spezialzüge, Portaltransporte und lokales Zurücknehmen beginnen die Erfassung von Stellungswiederholungen neu.
+Alle neun Modi sind online spielbar. Im Online-Draft werden die Armeen getrennt gewählt und bleiben bis zum Start geheim. Die Uhren starten erst nach beiden Bestätigungen. Online-Nebel überträgt weder die volle Stellung noch den gegnerischen Zugverlauf. Konten und Ranglisten sind nicht verbunden. Ein Neuladen setzt eine lokale Partie zurück; Online-Räume bleiben 24 Stunden verfügbar und sind im selben Browser wieder erreichbar. Online-Uhren laufen auch im Menü und bei Verbindungsabbrüchen weiter. Lokale Uhren pausieren in Dialogen. Spezialzüge, Portaltransporte und lokales Zurücknehmen beginnen die Erfassung von Stellungswiederholungen neu.
 
 ## Drittanbieter
 

@@ -2,10 +2,10 @@ import { Chess } from './vendor/chess.js';
 export { Chess };
 export const MODES = {
   classic: {name:'Klassisch',title:'Klassisch',description:'Spiele nach den klassischen Schachregeln.',rules:['Die vertrauten Schachregeln, inklusive Rochade, en passant und Bauernumwandlung.','Weiß beginnt. Wer den gegnerischen König schachmatt setzt, gewinnt.','Die Uhr startet mit der ersten Figurenauswahl.']},
-  powers: {name:'Fähigkeiten',title:'Fähigkeiten',description:'Drei Energiepunkte. Wie setzt du sie ein?',rules:['Jede Seite beginnt mit 3 Energiepunkten. Jede Fähigkeit ist einmal pro Partie einsetzbar und verbraucht einen Zug.','Figurentausch (1 Energie): Tausche zwei verschiedene eigene Offiziere.','Teleport (2 Energie): Versetze einen eigenen Offizier auf ein beliebiges freies Feld.','Wiederkehr (2 Energie): Hole einen geschlagenen eigenen Turm, Läufer oder Springer auf ein freies Feld deiner ersten beiden Reihen zurück.','Könige und Bauern haben keine Fähigkeiten. Im Schach sind Fähigkeiten gesperrt. Dein König muss geschützt bleiben. Nach einer Fähigkeit verfallen deine Rochaderechte.']},
+  powers: {name:'Fähigkeiten',title:'Fähigkeiten',description:'Vier Fähigkeiten mit aufladbarer Energie und Abklingzeiten.',rules:['Jede Seite beginnt mit 3 Energiepunkten. Nach jeweils zwei normalen eigenen Zügen wird ein Energiepunkt bis zum Maximum von 3 aufgeladen.','Jede Fähigkeit kostet einen Zug. Normale eigene Züge verkürzen ihre Abklingzeit.','Figurentausch: 1 Energie, 2 normale Züge Abklingzeit. Tausche zwei verschiedene eigene Offiziere.','Teleport: 2 Energie, 3 normale Züge Abklingzeit. Versetze einen eigenen Offizier auf ein freies Feld.','Wiederkehr: 2 Energie, 3 normale Züge Abklingzeit. Hole einen geschlagenen eigenen Turm, Läufer oder Springer auf ein freies Feld deiner ersten zwei Reihen zurück.','Vorstoß: 1 Energie, 2 normale Züge Abklingzeit. Ziehe einen Bauern ein bis drei freie Felder vorwärts. Kein Überspringen, Schlagen oder Umwandeln.','Im Schach sind Fähigkeiten gesperrt. Dein König muss geschützt bleiben. Nach einer Fähigkeit verfallen deine Rochaderechte.']},
   chaos: {name:'Chaos',title:'Chaos',description:'Die Portale wechseln nach jeweils drei Runden ihre Position.',rules:['Zwei Portalpaare verbinden entfernte Felder. Beide Paare sind auf dem Brett markiert.','Landet ein Offizier oder Bauer mit einem normalen legalen Zug auf einem Portal und ist das Partnerfeld leer, wird er sofort dorthin versetzt. Der König nutzt keine Portale.','Ist das Partnerfeld besetzt, bleibt die Figur auf dem Eingangsfeld. Ein Zug, der nach dem Transport den eigenen König gefährdet, ist gesperrt.','Nach jeweils sechs Zügen wandern die Portalpaare. Vorhandene Figuren bleiben dabei stehen. Schach und Angriffe werden von den tatsächlichen Figurenpositionen aus gewertet.']},
   draft: {name:'Draft',title:'Draft',description:'Stelle deine eigene Grundreihe zusammen.',rules:['Beide Seiten wählen vor der Partie sieben Offiziere mit jeweils 31 Punkten Budget.','Dame: 9 Punkte. Turm: 5. Läufer und Springer: je 3. Mehrere Damen sind erlaubt.','Der König steht auf e1 beziehungsweise e8. Die gewählten Figuren füllen die übrigen Plätze von links nach rechts. Die acht Bauern bleiben.','Danach gelten die normalen Schachregeln. In diesem Modus gibt es keine Rochade.']},
-  fog: {name:'Nebel',title:'Nebel',description:'Verborgene Wege. Eine Chance zur Aufklärung.',rules:['Du siehst deine eigenen Figuren und die Felder, die sie angreifen oder mit einem legalen Zug erreichen. Alles andere bleibt im Nebel.','Einmal pro Partie und Seite kannst du mit Aufklärung ein Feld und seine bis zu acht Nachbarfelder bis zum Ende deines Zuges aufdecken. Das verbraucht keinen Zug.','Nach jedem Zug wird das Brett verdeckt. Gib das Gerät weiter, dann deckt die andere Seite ihre Ansicht auf. Währenddessen pausieren die Uhren.','Es gelten die normalen Schachregeln einschließlich Schach und Matt. Der Zugverlauf ist während der Partie ausgeblendet.']}
+  fog: {name:'Nebel',title:'Nebel',description:'Spiele mit verdeckten gegnerischen Figuren und einmaliger Aufklärung.',rules:['Du siehst deine eigenen Figuren und die Felder, die sie angreifen oder mit einem legalen Zug erreichen. Alles andere bleibt im Nebel.','Einmal pro Partie und Seite kannst du mit Aufklärung ein Feld und seine bis zu acht Nachbarfelder bis zum Ende deines Zuges aufdecken. Das verbraucht keinen Zug.','Nach jedem Zug wird das Brett verdeckt. Gib das Gerät weiter, dann deckt die andere Seite ihre Ansicht auf. Währenddessen pausieren die Uhren.','Es gelten die normalen Schachregeln einschließlich Schach und Matt. Der Zugverlauf ist während der Partie ausgeblendet.']}
 };
 export const NAMES={p:'Bauer',r:'Turm',n:'Springer',b:'Läufer',q:'Dame',k:'König'};
 export const COLORS={w:'Weiß',b:'Schwarz'};
@@ -22,8 +22,9 @@ export function draftFen(white,black){
   const rank=(arr,color)=>{let i=0;return Array.from({length:8},(_,n)=>{const p=n===4?'k':arr[i++];return color==='w'?p.toUpperCase():p}).join('')};
   return `${rank(black,'b')}/pppppppp/8/8/8/8/PPPPPPPP/${rank(white,'w')} w - - 0 1`;
 }
-export function visibleSquares(chess){
-  const squares=new Set(),color=chess.turn();
+export function visibleSquares(chess,color=chess.turn()){
+  if(color!==chess.turn()){const parts=chess.fen().split(' ');parts[1]=color;parts[3]='-';chess=new Chess(parts.join(' '))}
+  const squares=new Set();
   for(const row of chess.board())for(const p of row)if(p?.color===color)squares.add(p.square);
   for(const move of chess.moves({verbose:true}))squares.add(move.to);
   for(const file of 'abcdefgh')for(let rank=1;rank<=8;rank++){const sq=file+rank;if(chess.isAttacked(sq,color))squares.add(sq)}
@@ -35,9 +36,15 @@ export function powerPosition(chess,kind,from,to,type){
   const color=chess.turn();if(chess.isCheck()||chess.get(to))return null;
   const next=new Chess(chess.fen());
   if(kind==='teleport'){const p=next.get(from);if(!p||p.color!==color||['p','k'].includes(p.type))return null;next.remove(from);next.put(p,to)}
-  else if(kind==='recall'){if(!['r','b','n'].includes(type)||!(color==='w'?['1','2']:['7','8']).includes(to[1]))return null;next.put({type,color},to)}else return null;
+  else if(kind==='recall'){if(!['r','b','n'].includes(type)||!(color==='w'?['1','2']:['7','8']).includes(to[1]))return null;next.put({type,color},to)}
+  else if(kind==='advance'){
+    const p=next.get(from),distance=(+to[1]-Number(from?.[1]))*(color==='w'?1:-1);
+    if(!p||p.color!==color||p.type!=='p'||from[0]!==to[0]||distance<1||distance>3||['1','8'].includes(to[1]))return null;
+    for(let i=1;i<=distance;i++)if(next.get(from[0]+(+from[1]+i*(color==='w'?1:-1))))return null;
+    next.remove(from);next.put(p,to);
+  }else return null;
   const king=next.board().flat().find(p=>p?.color===color&&p.type==='k');if(next.isAttacked(king.square,color==='w'?'b':'w'))return null;
-  const parts=next.fen().split(' ');parts[1]=color==='w'?'b':'w';parts[2]=parts[2].replace(color==='w'?/[KQ]/g:/[kq]/g,'')||'-';parts[3]='-';parts[4]=kind==='recall'?'0':String(+parts[4]+1);if(color==='b')parts[5]=String(+parts[5]+1);
+  const parts=next.fen().split(' ');parts[1]=color==='w'?'b':'w';parts[2]=parts[2].replace(color==='w'?/[KQ]/g:/[kq]/g,'')||'-';parts[3]='-';parts[4]=['recall','advance'].includes(kind)?'0':String(+parts[4]+1);if(color==='b')parts[5]=String(+parts[5]+1);
   try{return new Chess(parts.join(' ')).fen()}catch{return null}
 }
 export function portalMove(chess,move,portals){

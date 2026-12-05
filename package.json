@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node server.mjs",
     "dev:api": "node backend/dev-api.mjs",
-    "test": "node checks.mjs && node backend/tests/rooms.mjs && node backend/tests/multiplayer.mjs && node backend/tests/hex.mjs",
+    "test": "node checks.mjs && node backend/tests/rooms.mjs && node backend/tests/multiplayer.mjs && node backend/tests/hex.mjs && node backend/tests/variants.mjs",
     "deploy:api": "npx wrangler@4.92.0 deploy --config backend/wrangler.jsonc",
     "migrate:api": "npx wrangler@4.92.0 d1 migrations apply arena-rooms --remote --config backend/wrangler.jsonc"
   }

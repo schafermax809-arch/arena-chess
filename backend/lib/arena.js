@@ -1,6 +1,7 @@
-import {Chess,swapPosition,powerPosition,portalMoves,PORTAL_LAYOUTS} from './rules.js';
+import {Chess,swapPosition,powerPosition,portalMoves,PORTAL_LAYOUTS,draftFen,visibleSquares,scanSquares} from './rules.js';
+import {POWERS,freshPowers,readyPower,spendPower,rechargePower,validArmy} from '../../docs/abilities.js';
 import {MULTI_MODES,isMulti,seatIds,initialMulti,settleMulti,applyMulti} from '../../docs/multiplayer-rules.js';
-const MODES=new Set(['classic','powers','chaos',...Object.keys(MULTI_MODES)]);
+const MODES=new Set(['classic','powers','chaos','draft','fog',...Object.keys(MULTI_MODES)]);
 const ORIGINS=new Set(['https://schafermax809-arch.github.io','http://127.0.0.1:4175','http://localhost:4175']);
 const TTL=86400000;
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
@@ -10,15 +11,26 @@ const cleanName=value=>String(value||'').trim().replace(/[\p{Cc}\p{Cf}]/gu,'').s
 const hash=async token=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),n=>n.toString(16).padStart(2,'0')).join('');
 function validToken(token){if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))fail(401,'Dein Spielerschlüssel fehlt. Öffne den Raum auf deinem bisherigen Gerät.');return token}
 function roomCode(){const bytes=crypto.getRandomValues(new Uint8Array(10)),alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from(bytes,b=>alphabet[b%32]).join('')}
-function initialState(name,mode,duration,geometry){if(isMulti(mode))return initialMulti(mode,duration,name,geometry);return {mode,duration,phase:'waiting',players:{w:name,b:null},baseFen:new Chess().fen(),moves:[],fen:new Chess().fen(),clocks:{w:duration,b:duration},turnStartedAt:null,turn:'w',plies:0,abilities:{w:{swap:true,teleport:true,recall:true,energy:3},b:{swap:true,teleport:true,recall:true,energy:3}},captured:{w:[],b:[]},portalIndex:0,actions:[],ended:null,winner:null,lastEvent:null,receipts:[]}}
+function initialState(name,mode,duration,geometry,powersVersion){if(isMulti(mode))return initialMulti(mode,duration,name,geometry);return {mode,duration,phase:'waiting',players:{w:name,b:null},baseFen:new Chess().fen(),moves:[],fen:new Chess().fen(),clocks:{w:duration,b:duration},turnStartedAt:null,turn:'w',plies:0,abilities:powersVersion===2?freshPowers():{w:{swap:true,teleport:true,recall:true,energy:3},b:{swap:true,teleport:true,recall:true,energy:3}},captured:{w:[],b:[]},portalIndex:0,actions:[],draft:mode==='draft'?{w:null,b:null}:null,scouts:{w:true,b:true},revealed:{w:[],b:[]},ended:null,winner:null,lastEvent:null,receipts:[]}}
 export function settleClock(state,now){if(state.multi)return settleMulti(state,now);if(state.phase!=='playing'||!state.turnStartedAt)return false;const elapsed=Math.max(0,now-state.turnStartedAt)/1000;state.clocks[state.turn]=Math.max(0,state.clocks[state.turn]-elapsed);state.turnStartedAt=now;if(state.clocks[state.turn]===0){const chess=restoreChess(state);state.phase='finished';state.winner=chess.isInsufficientMaterial()?null:opposite(state.turn);state.ended=state.winner?`${state.players[state.winner]} gewinnt auf Zeit.`:'Remis nach Zeitablauf.';state.lastEvent={type:'timeout',id:crypto.randomUUID()};return true}return false}
 function restoreChess(s){const c=new Chess(s.baseFen);for(const move of s.moves)c.move(move);return c}
 function finish(s,c){const noMoves=s.mode==='chaos'?!portalMoves(c,PORTAL_LAYOUTS[s.portalIndex]).length:!c.moves().length;if(noMoves){if(c.isCheck()){s.winner=opposite(c.turn());s.ended=`${s.players[s.winner]} gewinnt durch Schachmatt.`}else s.ended='Remis durch Patt.'}else if(c.isInsufficientMaterial())s.ended='Remis: zu wenig Material.';else if(c.isThreefoldRepetition())s.ended='Remis durch dreifache Wiederholung.';else if(c.isDraw())s.ended='Remis.';if(s.ended)s.phase='finished'}
 export function applyAction(s,color,action,id,now){
+  if(action?.type==='draft'){
+    if(s.mode!=='draft'||!['waiting','drafting'].includes(s.phase)||s.draft[color])fail(409,'Deine Armee kann jetzt nicht mehr geändert werden.');
+    if(!validArmy(action.army))fail(400,'Wähle sieben Offiziere mit höchstens 31 Punkten.');
+    s.draft[color]=[...action.army];s.lastEvent={id,type:'draft',color};
+    if(s.players.b&&s.draft.w&&s.draft.b){s.fen=draftFen(s.draft.w,s.draft.b);s.baseFen=s.fen;s.moves=[];s.phase='playing';s.turnStartedAt=now;s.lastEvent={id,type:'start'}}
+    return;
+  }
   if(s.phase!=='playing')fail(409,s.phase==='waiting'?'Dein Gegenüber ist noch nicht beigetreten.':'Diese Partie ist beendet.');
   if(action?.type==='resign'){s.phase='finished';s.winner=opposite(color);s.ended=`${s.players[s.winner]} gewinnt durch Aufgabe.`;s.lastEvent={id,type:'resign',color};return}
   if(s.turn!==color)fail(409,'Dein Gegenüber ist am Zug.');
   const c=restoreChess(s);let event;
+  if(action?.type==='scan'){
+    if(s.mode!=='fog'||!s.scouts[color]||!square(action.to))fail(400,'Diese Aufklärung ist nicht verfügbar.');
+    s.scouts[color]=false;s.revealed[color]=scanSquares(action.to);s.lastEvent={id,type:'scan',to:action.to,color};return;
+  }
   if(action?.type==='move'){
     if(!square(action.from)||!square(action.to)||!['q','r','b','n'].includes(action.promotion||'q'))fail(400,'Dieser Zug ist ungültig.');
     let variant=null;if(s.mode==='chaos'){variant=portalMoves(c,PORTAL_LAYOUTS[s.portalIndex]).find(m=>m.from===action.from&&m.to===action.to&&(!m.promotion||m.promotion===(action.promotion||'q')));if(!variant)fail(400,'Dieser Portalzug ist nicht möglich.')}
@@ -27,24 +39,41 @@ export function applyAction(s,color,action,id,now){
     s.moves.push(move.san);if(variant?.transported){c.load(variant.fen);s.baseFen=c.fen();s.moves=[]}
     s.plies++;s.actions.push({number:s.plies,from:move.from,to:move.to,exit:variant?.exit,san:move.san+(variant?.transported?` ↝ ${variant.exit}`:''),color});
     event={id,type:'move',from:move.from,to:move.to,exit:variant?.exit,portalEntry:variant?.transported?move.to:null,capture:!!move.captured,color};
-  }else if(['swap','teleport','recall'].includes(action?.type)){
-    const type=action.type,cost=type==='swap'?1:2,ability=s.abilities[color];
-    if(s.mode!=='powers'||!ability[type]||ability.energy<cost)fail(400,'Diese Fähigkeit steht dir nicht zur Verfügung.');
+    if(s.mode==='powers')rechargePower(s.abilities[color]);
+  }else if(Object.hasOwn(POWERS,action?.type||'')){
+    const type=action.type,ability=s.abilities[color];
+    if(s.mode!=='powers'||!readyPower(ability,type))fail(400,'Diese Fähigkeit steht dir nicht zur Verfügung.');
     if(!square(action.to)||(type!=='recall'&&!square(action.from)))fail(400,'Wähle gültige Felder.');
     if(type==='recall'&&!s.captured[color].includes(action.piece))fail(400,'Diese Figur wurde nicht geschlagen.');
     const fen=type==='swap'?swapPosition(c,action.from,action.to):powerPosition(c,type,action.from,action.to,action.piece);
     if(!fen)fail(400,'Dieser Spezialzug ist nicht möglich. Dein König muss geschützt bleiben.');
     if(type==='recall')s.captured[color].splice(s.captured[color].indexOf(action.piece),1);
-    c.load(fen);s.baseFen=fen;s.moves=[];ability[type]=false;ability.energy-=cost;s.plies++;
-    s.actions.push({special:`${s.players[color]}: ${type==='swap'?`Figurentausch ${action.from} ↔ ${action.to}`:type==='teleport'?`Teleport ${action.from} → ${action.to}`:`Wiederkehr auf ${action.to}`}`});
+    c.load(fen);s.baseFen=fen;s.moves=[];spendPower(ability,type);s.plies++;
+    s.actions.push({special:`${s.players[color]}: ${POWERS[type].name} ${type==='swap'?`${action.from} ↔ ${action.to}`:type==='recall'?`auf ${action.to}`:`${action.from} → ${action.to}`}`});
     event={id,type,from:action.from,to:action.to,color};
   }else fail(400,'Diese Aktion wird nicht unterstützt.');
   s.fen=c.fen();s.turn=c.turn();s.turnStartedAt=now;
+  if(s.mode==='fog')s.revealed[color]=[];
   if(s.mode==='chaos'&&s.plies%6===0){s.portalIndex=(s.portalIndex+1)%PORTAL_LAYOUTS.length;s.actions.push({special:'Die Portale sind gewandert.'});event.portalShift=true}
   s.lastEvent=event;finish(s,c);
   if(s.plies>=600&&!s.ended){s.phase='finished';s.ended='Remis nach 600 Zügen.'}
 }
-function publicState(row,color,now){const s=JSON.parse(row.state);settleClock(s,now);return {room:row.id,you:color,revision:row.revision,expiresAt:row.expires_at,serverNow:now,...Object.fromEntries(['mode','duration','phase','players','fen','clocks','turn','plies','abilities','captured','portalIndex','actions','ended','winner','lastEvent','multi'].map(k=>[k,s[k]])),presence:{w:now-row.seen_w<20000,b:!!row.guest_hash&&now-row.seen_b<20000}}}
+function publicState(row,color,now){
+  const s=JSON.parse(row.state);settleClock(s,now);
+  const result={room:row.id,you:color,revision:row.revision,expiresAt:row.expires_at,serverNow:now,...Object.fromEntries(['mode','duration','phase','players','fen','clocks','turn','plies','abilities','captured','portalIndex','actions','ended','winner','lastEvent','multi'].map(k=>[k,s[k]])),presence:{w:now-row.seen_w<20000,b:!!row.guest_hash&&now-row.seen_b<20000}};
+  if(s.mode==='draft'){
+    result.draft={own:s.draft[color],ready:{w:!!s.draft.w,b:!!s.draft.b}};
+    if(['waiting','drafting'].includes(s.phase)){delete result.fen;result.lastEvent=null}
+  }
+  if(s.mode==='fog'&&s.phase!=='finished'){
+    const chess=restoreChess(s),visible=new Set([...visibleSquares(chess,color),...(s.revealed[color]||[])]),pieces={};
+    for(const piece of chess.board().flat())if(piece&&visible.has(piece.square))pieces[piece.square]={type:piece.type,color:piece.color};
+    result.fog={pieces,visible:[...visible],revealed:s.revealed[color]||[],scoutAvailable:s.scouts[color],check:s.turn===color&&chess.isCheck(),legalMoves:s.phase==='playing'&&s.turn===color?chess.moves({verbose:true}).map(m=>({from:m.from,to:m.to,...(m.promotion?{promotion:m.promotion}:{})})):[]};
+    delete result.fen;delete result.captured;delete result.abilities;result.actions=[];
+    result.lastEvent=s.lastEvent?.type==='scan'&&s.lastEvent.color===color?s.lastEvent:null;
+  }
+  return result;
+}
 async function load(db,id,now){const row=await db.prepare('SELECT * FROM arena_rooms WHERE id=?1').bind(id).first();if(!row)fail(404,'Diesen Raum gibt es nicht. Prüfe deinen Einladungslink.');if(row.expires_at<=now)fail(410,'Dieser Raum ist abgelaufen. Erstelle eine neue Partie.');return row}
 async function readBody(request){if(+(request.headers.get('Content-Length')||0)>4096)fail(413,'Die Anfrage ist zu groß.');const text=await request.text();if(text.length>4096)fail(413,'Die Anfrage ist zu groß.');try{return JSON.parse(text)}catch{fail(400,'Die Anfrage ist ungültig.')}}
 async function update(db,row,state,guestHash=row.guest_hash,now=Date.now()){
@@ -89,7 +118,7 @@ export async function handleArena(request,env,{now=Date.now()}={}){
     if(origin&&!ORIGINS.has(origin))fail(403,'Diese Herkunft ist nicht freigegeben.');
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
     const path=new URL(request.url).pathname.replace(/^\/api/,'');
-    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:1,ok:true});
+    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:2,modes:[...MODES],ok:true});
     const db=env.DB;if(!db)fail(503,'Der Spielserver wird gerade vorbereitet. Bitte versuche es gleich erneut.');
     if(path==='/rooms'&&request.method==='POST'){
       const body=await readBody(request),token=validToken(body.token),hostHash=await hash(token);
@@ -98,7 +127,7 @@ export async function handleArena(request,env,{now=Date.now()}={}){
       const ip=request.headers.get('CF-Connecting-IP')||request.headers.get('oai-authenticated-user-id')||'shared';const key=await hash(`${ip}:${Math.floor(now/3600000)}`);
       const limit=await db.prepare('INSERT INTO arena_limits (key,n,expires_at) VALUES (?1,1,?2) ON CONFLICT(key) DO UPDATE SET n=n+1 RETURNING n').bind(key,now+3600000).first();if(limit.n>30)fail(429,'Zu viele neue Räume. Bitte probiere es später erneut.');
       await db.batch([db.prepare('DELETE FROM arena_rooms WHERE expires_at<?1').bind(now),db.prepare('DELETE FROM arena_limits WHERE expires_at<?1').bind(now)]);
-      const id=roomCode(),state=initialState(cleanName(body.name),body.mode,body.duration,body.geometry==='hex-v1'?'hex-v1':'cross');if(state.multi)state.seatHashes.p0=hostHash;
+      const id=roomCode(),state=initialState(cleanName(body.name),body.mode,body.duration,body.geometry==='hex-v1'?'hex-v1':'cross',body.powersVersion);if(state.multi)state.seatHashes.p0=hostHash;
       await db.prepare('INSERT INTO arena_rooms (id,host_hash,state,revision,expires_at,seen_w,seen_b) VALUES (?1,?2,?3,0,?4,?5,0)').bind(id,hostHash,JSON.stringify(state),now+TTL,now).run();
       return respond(publicState({id,host_hash:hostHash,guest_hash:null,state:JSON.stringify(state),revision:0,expires_at:now+TTL,seen_w:now,seen_b:0},state.multi?'p0':'w',now),201);
     }
@@ -110,7 +139,7 @@ export async function handleArena(request,env,{now=Date.now()}={}){
       const body=await readBody(request),guestHash=await hash(validToken(body.token));
       if(guestHash===row.host_hash||guestHash===row.guest_hash)return respond(publicState(row,guestHash===row.host_hash?'w':'b',now));
       if(row.guest_hash)fail(409,'Dieser Raum ist schon voll. Nutze deinen ursprünglichen Browser zum Wiederbeitritt.');
-      const state=JSON.parse(row.state);if(state.phase!=='waiting')fail(409,'Diese Partie nimmt keine weiteren Spieler auf.');state.players.b=cleanName(body.name);state.phase='playing';state.turnStartedAt=now;
+      const state=JSON.parse(row.state);if(state.phase!=='waiting')fail(409,'Diese Partie nimmt keine weiteren Spieler auf.');state.players.b=cleanName(body.name);state.phase=state.mode==='draft'?'drafting':'playing';state.turnStartedAt=state.phase==='playing'?now:null;
       row=await update(db,row,state,guestHash,now);await db.prepare('UPDATE arena_rooms SET seen_b=?1 WHERE id=?2').bind(now,id).run();row.seen_b=now;return respond(publicState(row,'b',now));
     }
     const tokenHash=await hash(validToken(request.headers.get('X-Arena-Token'))),color=tokenHash===row.host_hash?'w':tokenHash===row.guest_hash?'b':null;if(!color)fail(403,'Du hast keinen Spielplatz in diesem Raum. Öffne deinen ursprünglichen Einladungslink auf demselben Gerät.');
