@@ -8,8 +8,9 @@ async function call(path,{body,seat,expected=200}={}){const response=await handl
 const openings={p0:['3,12','3,10'],p1:['1,3','3,3'],p2:['10,1','10,3'],p3:['12,10','10,10']};
 for(const mode of Object.keys(MULTI_MODES)){
   const keys=Array.from({length:MULTI_MODES[mode].count},token),host=keys[0];
-  let state=await call('/rooms',{body:{name:'Host',mode,duration:300,token:host},expected:201});const room=state.room;
-  assert.equal(state.you,'p0');assert.equal(state.phase,'waiting');assert.equal(state.multi.board['7,13'].type,'k');
+  let state=await call('/rooms',{body:{name:'Host',mode,duration:300,token:host,geometry:'hex-v1'},expected:201});const room=state.room;
+  assert.equal(state.you,'p0');assert.equal(state.phase,'waiting');assert.equal(state.multi.board[mode==='three'?'-3,7':'7,13'].type,'k');
+  const firstFrom=mode==='three'?'-7,6':'3,12',firstTo=mode==='three'?'-7,4':'3,10';
   assert.equal(JSON.stringify(state).includes('seatHashes'),false);assert.equal(JSON.stringify(state).includes(host),false);
   const retried=await call('/rooms',{body:{name:'Host',mode,duration:300,token:host}});assert.equal(retried.room,room);assert.equal(retried.you,'p0');
   assert.equal((await call(`/rooms/${room}`)).availableSeats.length,keys.length-1);
@@ -20,11 +21,11 @@ for(const mode of Object.keys(MULTI_MODES)){
   assert.equal((await call(`/rooms/${room}/join`,{body:{name:'Again',token:keys[1]}})).you,'p1');
   await call(`/rooms/${room}`,{seat:token(),expected:403});
   await call(`/rooms/${room}/actions`,{seat:keys[1],body:{id:crypto.randomUUID(),revision:state.revision,action:{type:'move',from:'1,3',to:'3,3'}},expected:409});
-  const command={id:crypto.randomUUID(),revision:state.revision,action:{type:'move',from:'3,12',to:'3,10'}};
+  const command={id:crypto.randomUUID(),revision:state.revision,action:{type:'move',from:firstFrom,to:firstTo}};
   state=await call(`/rooms/${room}/actions`,{seat:host,body:command});assert.equal(state.turn,'p1');
   assert.equal((await call(`/rooms/${room}/actions`,{seat:host,body:command})).revision,state.revision);
-  assert.equal((await call(`/rooms/${room}`,{seat:keys[1]})).multi.board['3,10'].owner,'p0');
-  const [from,to]=openings.p1;state=await call(`/rooms/${room}/actions`,{seat:keys[1],body:{id:crypto.randomUUID(),revision:state.revision,action:{type:'move',from,to}}});
+  assert.equal((await call(`/rooms/${room}`,{seat:keys[1]})).multi.board[firstTo].owner,'p0');
+  const [from,to]=mode==='three'?['1,-7','3,-7']:openings.p1;state=await call(`/rooms/${room}/actions`,{seat:keys[1],body:{id:crypto.randomUUID(),revision:state.revision,action:{type:'move',from,to}}});
   assert.equal(state.turn,mode==='juggernaut'?'p0':'p2');
   assert.equal((await call(`/rooms/${room}`,{seat:host})).you,'p0');
   // An eliminated player remains an authenticated spectator and cannot take another turn.
@@ -51,4 +52,5 @@ s.multi.board={'3,3':{owner:'p0',type:'k'},'3,5':{owner:'p1',type:'r'},'8,8':{ow
 for(let hit=1;hit<=3;hit++){s.turn='p1';s.multi.cursor=1;applyMulti(s,'p1',{type:'move',from:'3,5',to:'3,3'},crypto.randomUUID(),now);if(hit<3){assert.equal(s.multi.hp,3-hit);assert.equal(s.multi.board['3,5'].owner,'p1');assert.equal(s.turn,'p0')}}assert.equal(s.phase,'finished');assert.equal(s.winner,'raiders');
 s=play('three');s.clocks.p0=1;assert.equal(settleMulti(s,now+1500),true);assert.equal(s.multi.alive.p0,false);assert.equal(s.turn,'p1');assert.equal(s.clocks.p1,299.5);assert.equal(s.phase,'playing');
 settleMulti(s,now+301500);assert.equal(s.phase,'finished');assert.equal(s.winner,'p2');
-db.close();console.log('PASS: all multiplayer lobbies, seat races/privacy, turn orders, retry/reconnect, teams, king elimination, promotion, boss powers/shields and authoritative timeouts.');
+const legacyRoom=await call('/rooms',{body:{name:'Legacy client',mode:'three',duration:300,token:token()},expected:201});assert.equal(legacyRoom.multi.geometry,undefined);assert.equal(legacyRoom.multi.board['7,13'].type,'k','Already-open clients retain the compatible cross-board protocol');
+db.close();console.log('PASS: all multiplayer lobbies, seat races/privacy, turn orders, retry/reconnect, teams, king elimination, promotion, boss powers/shields, authoritative timeouts and legacy-client negotiation.');

@@ -1,8 +1,8 @@
 import {Chess,MODES,NAMES,COLORS,swapPosition,draftFen,visibleSquares,pieceSVG,PORTAL_LAYOUTS,powerPosition,portalMoves,scanSquares} from './game.js';
 import {ArenaMotion} from './motion.js';
-import {OnlineRoom,ONLINE_MODES,createRoom,joinRoom,roomRequest,savedSeat,lastSeat} from './online.js?v=multiplayer-1';
-import {Multiplayer} from './multiplayer.js?v=1';
-import {isMulti} from './multiplayer-rules.js';
+import {OnlineRoom,ONLINE_MODES,createRoom,joinRoom,roomRequest,savedSeat,lastSeat} from './online.js?v=hex-1';
+import {Multiplayer} from './multiplayer.js?v=hex-1';
+import {isMulti} from './multiplayer-rules.js?v=hex-1';
 let multiplayer;
 const $=s=>document.querySelector(s);
 const motion=new ArenaMotion();

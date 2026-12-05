@@ -1,0 +1,3 @@
+Team-colored derivatives of the cburnett white chess pieces by Colin M. L. Burnett.
+Modification: white fills replaced by red, blue, gold or green; original outlines retained.
+License: GNU GPL version 2 or later. See ../LICENSE.txt and ../NOTICE.txt for license and source.

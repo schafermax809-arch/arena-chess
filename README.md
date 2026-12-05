@@ -40,13 +40,16 @@ Figuren können angeklickt oder gezogen werden. Der Ton lässt sich oben einscha
 
 ## Große Arena
 
-Im Startmenü stehen vier weitere Online-Modi für drei oder vier Personen bereit. Alle nutzen ein Kreuzbrett mit eigenen Armeen und Königsschlag statt Schachmatt. Rot beginnt; drei Personen spielen ohne rechten Brettarm. Keine Rochade und kein en passant. Bauern werden an der gegenüberliegenden Brettkante automatisch zur Dame. Aufgabe und Zeitablauf eliminieren eine Armee; ausgeschiedene Spieler können zuschauen. Ein Raum startet erst mit allen Mitspielern, ein fünfter Spieler kann nicht beitreten.
+Im Startmenü stehen vier weitere Online-Modi für drei oder vier Personen bereit. Die Dreier-Arena nutzt ein symmetrisches Sechseck mit drei Aufstellungen im 120°-Abstand. Alle anderen Mehrspieler-Modi nutzen ein Kreuzbrett. In beiden Varianten gilt Königsschlag statt Schachmatt. Rot beginnt. Keine Rochade und kein en passant. Bauern werden an der gegenüberliegenden Brettkante automatisch zur Dame. Aufgabe und Zeitablauf eliminieren eine Armee; ausgeschiedene Spieler können zuschauen. Ein Raum startet erst mit allen Mitspielern, ein fünfter Spieler kann nicht beitreten.
 
-- **2v2:** Rot + Gold gegen Blau + Grün. Partner sitzen gegenüber und können einander nicht schlagen. Das Team gewinnt nach dem Fall beider gegnerischer Könige.
-- **1v1v1 / 1v1v1v1:** Jeder gegen jeden. Der letzte König gewinnt.
+- **2v2:** Rot 1 + Rot 2 gegen Blau 1 + Blau 2. Partner sitzen gegenüber und können einander nicht schlagen. Das Team gewinnt nach dem Fall beider gegnerischer Könige.
+- **1v1v1:** Jeder gegen jeden auf 169 Hexfeldern. Identische 16-Figuren-Armeen mit derselben Ausgangsmobilität und gleichen Abständen zu beiden Gegnern. Türme ziehen auf sechs geraden Achsen, Läufer auf sechs Diagonalen, Springer haben zwölf Sprünge; Dame und König kombinieren gerade und diagonale Richtungen. Bauern ziehen in ihrer eigenen Richtung und schlagen schräg.
+- **1v1v1v1:** Jeder gegen jeden auf dem Kreuzbrett. Der letzte König gewinnt.
 - **3v1 Juggernaut:** Der Ersteller spielt den Boss mit drei Königstreffern, zwei Damen, die zusätzlich wie Springer ziehen, und dreifacher Bedenkzeit. Nach jedem Herausforderer zieht der Boss. Die ersten beiden Königstreffer verbrauchen den Zug des Angreifers, ohne dessen Figur zu versetzen. Der dritte Treffer besiegt den Boss.
 
-Die gemeinsame Variantenlogik liegt in docs/multiplayer-rules.js, die Oberfläche in docs/multiplayer.js. Der Server prüft Plätze, Zugehörigkeit, Züge, Treffer und Uhren; private Spielerschlüssel werden nicht an andere Spieler gesendet.
+Die gemeinsame Variantenlogik liegt in docs/multiplayer-rules.js und docs/hex-rules.js, die Oberfläche in docs/multiplayer.js. Der Server prüft Plätze, Zugehörigkeit, Züge, Treffer und Uhren; private Spielerschlüssel werden nicht an andere Spieler gesendet.
+
+Echte farbige SVG-Figuren zeigen die Teams: Rot/Blau bei 2v2 und Bosskampf, individuelle Spielerfarben in freien Partien. Kleine Nummern unterscheiden verbündete Armeen. Die Quelldateien und Lizenzhinweise liegen unter docs/pieces/teams/. Bereits bestehende Dreier-Räume behalten ihr altes Brett; neue Räume verwenden das Sechseck.
 
 ## GitHub Pages
 
