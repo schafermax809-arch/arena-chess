@@ -41,15 +41,17 @@ node backend/tests/rooms.mjs
 - Der Einladungslink enthält nur diesen Code. Der Spielerschlüssel bleibt im Browser und wird als `X-Arena-Token` übertragen.
 - Beim Beitritt startet die Partie. Online-Uhren laufen auch bei geschlossenem Dialog, im Menü oder nach einer Trennung weiter.
 - Jede Aktion enthält die erwartete Revision und eine eindeutige Kennung. Der Server validiert den Zug und schreibt den neuen Zustand mit einem atomaren Revisionsvergleich.
-- Wiederholte Anfragen mit derselben Kennung führen keinen zweiten Zug aus. Bei konkurrierenden Aktionen gewinnt genau eine Aktualisierung.
-- Der Browser synchronisiert etwa einmal pro Sekunde, berechnet die Uhren zwischen Antworten weiter und verbindet sich nach Fehlern erneut.
+- Wiederholte Anfragen mit derselben Kennung führen keinen zweiten Zug aus. Konkurrierende Schreibvorgänge werden atomar aufgelöst. In Tandem und Echtzeit werden unabhängige, weiterhin gültige Aktionen mit begrenzten Wiederholungen auf den neuesten Zustand angewendet.
+- Der Browser synchronisiert etwa einmal pro Sekunde (Echtzeit alle 300 Millisekunden), berechnet die Uhren zwischen Antworten weiter und verbindet sich nach Fehlern erneut.
 - Räume sind 24 Stunden verfügbar. Abgelaufene Räume werden beim Erstellen neuer Räume aufgeräumt.
 
 ## Unterstützte Modi
 
-Alle neun Modi sind online spielbar. Draft validiert sieben Offiziere und das 31-Punkte-Budget serverseitig, hält die fremde Auswahl geheim und startet die Uhren nach beiden Bestätigungen. Nebel liefert pro Spielplatz nur sichtbare Figuren und eigene legale Züge; vollständige FEN, Zugverlauf und gegnerische Aufklärungsziele werden während der Partie nicht übertragen. Neue Fähigkeiten-Räume verwenden powersVersion: 2 für Energieaufladung, Abklingzeiten und Bauernvorstoß. Bestehende Räume behalten ihre ursprünglichen Regeln.
+Alle 15 Modi sind online spielbar. Draft validiert sieben Offiziere und das 31-Punkte-Budget serverseitig, hält die fremde Auswahl geheim und startet die Uhren nach beiden Bestätigungen. Nebel liefert pro Spielplatz nur sichtbare Figuren und eigene legale Züge; vollständige FEN, Zugverlauf und gegnerische Aufklärungsziele werden während der Partie nicht übertragen. Neue Fähigkeiten-Räume verwenden powersVersion: 2 für Energieaufladung, Abklingzeiten und Bauernvorstoß. Bestehende Räume behalten ihre ursprünglichen Regeln.
 
 Mehrspieler-Räume verwenden dasselbe atomare Revisionsprotokoll. Private Sitzplatz-Hashes stehen ausschließlich im gespeicherten Zustand; die öffentliche Antwort enthält nur die freigegebenen Brett- und Spielinformationen. Beitritte wählen einen freien Platz und starten die Partie erst mit allen drei oder vier Personen. Ein gleichzeitiger Beitritt auf denselben Platz gewinnt genau einmal. Die Kreuzbrett-Regeln liegen gemeinsam für Server und Browser in `docs/multiplayer-rules.js`. Das Datenbankschema bestehender Duelle bleibt kompatibel.
+
+Die sechs zusätzlichen Varianten verwenden `docs/extra-rules.js` und eigene Spielplatz-Hashes. Tandem verwaltet zwei getrennte Zugfolgen, vier Uhren, übertragbare Reserven und Rückumwandlung geschlagener Promotionsfiguren. Echtzeit validiert Figurenidentität und drei Sekunden Abklingzeit serverseitig. Missionsziele und Fortschritte werden nur an den zugehörigen Spielplatz ausgegeben; bei Partieende werden beide Ziele veröffentlicht.
 
 ## Datenbank
 

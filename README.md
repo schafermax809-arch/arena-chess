@@ -1,10 +1,10 @@
 # arena
 
-Eine ruhige Schacharena mit neun Spielmodi, animierten Zügen, bewegten Portalen und Spezialfähigkeiten. Online mit Einladungslink oder zu zweit an einem Gerät.
+Eine ruhige Schacharena mit 15 Spielmodi, animierten Zügen, bewegten Portalen und Spezialfähigkeiten. Online mit Einladungslink oder zu zweit an einem Gerät.
 
 **[Arena spielen](https://schafermax809-arch.github.io/arena-chess/)**
 
-Online funktionieren **Klassisch, Fähigkeiten, Chaos, Draft, Nebel, 2v2, 1v1v1, 1v1v1v1 und 3v1 Juggernaut**. Raum erstellen, Link kopieren und den Freund beitreten lassen. Keine Registrierung. Wiederbeitritt im selben Browser wird unterstützt; Online-Uhren laufen auf dem Server weiter.
+Online funktionieren **Klassisch, Fähigkeiten, Chaos, Draft, Nebel, 2v2, 1v1v1, 1v1v1v1, 3v1 Juggernaut, Tandem 2v2, Explosionsschach, König des Hügels, Schrumpfende Arena, Echtzeit-Schach und Geheime Missionen**. Raum erstellen, Link kopieren und den Freund beitreten lassen. Keine Registrierung. Wiederbeitritt im selben Browser wird unterstützt; Online-Uhren laufen auf dem Server weiter.
 
 ## Lokal starten
 
@@ -36,7 +36,18 @@ npm test
 - **Draft:** Beide wählen sieben Offiziere mit jeweils 31 Punkten Budget.
 - **Nebel:** eingeschränkte Sicht und einmalige Aufklärung. Online werden nur sichtbare Figuren übertragen; lokal gibt es einen verdeckten Seitenwechsel.
 
-Figuren können angeklickt oder gezogen werden. Der Ton lässt sich oben einschalten. Die Effekte berücksichtigen die Systemeinstellung für reduzierte Bewegung.
+In den fünf ursprünglichen Duell-Modi können Figuren angeklickt oder gezogen werden. In den weiteren Arenen werden Figur und Zielfeld angeklickt. Der Ton lässt sich oben einschalten. Die Effekte berücksichtigen die Systemeinstellung für reduzierte Bewegung.
+
+## Neue Varianten
+
+- **Tandem 2v2:** Zwei unabhängige Bretter. Schlagfiguren gehen als einsetzbare Reserve an den Partner. Ein Matt oder Zeitablauf entscheidet den Teamsieg.
+- **Explosionsschach:** Jeder Schlag entfernt Angreifer, Opfer und benachbarte Nichtbauern. Der eigene König muss vor Explosionen geschützt bleiben.
+- **König des Hügels:** Halte einen König in der Mitte über den nächsten gegnerischen Zug ohne Schach oder gewinne durch Matt.
+- **Schrumpfende Arena:** Nach zwölf Einzelzügen verschwindet der nächste äußere Ring. Königsschlag; gleichzeitiger Königsverlust ergibt Remis.
+- **Echtzeit-Schach:** Beide ziehen gleichzeitig; die bewegte Figur braucht danach drei Sekunden Pause. Königsschlag, ohne Rochade oder en passant.
+- **Geheime Missionen:** Ein privates Figurenziel und zwei geschlagene Figuren ergeben einen zusätzlichen Siegweg. Der Server überträgt den fremden Auftrag erst nach Partieende.
+
+Diese sechs Varianten laufen online. Ihre Regeln werden gemeinsam in `docs/extra-rules.js` validiert. Tandem und Echtzeit prüfen konkurrierende Aktionen auf dem aktuellen Zustand erneut; jede Aktion bleibt durch ihre Kennung idempotent.
 
 ## Große Arena
 
@@ -57,7 +68,7 @@ Die vollständige Website liegt in `docs/`. In den Repository-Einstellungen unte
 
 ## Modus-Thumbnails
 
-Die neun Modus-Illustrationen liegen unter `docs/thumbnails/`. Sie sind SVGs mit eigenen Kompositionen für Duell, Teleport, Portale, Draft, Nebel, Teams, Sechseck, Viererbrett und Bosskampf. Mit `node scripts/build-thumbnails.mjs` lassen sie sich ohne zusätzliche Pakete neu erzeugen. Quellen und Lizenzhinweise stehen in `docs/thumbnails/NOTICE.txt`.
+Die 15 Modus-Illustrationen liegen unter `docs/thumbnails/`. Sie sind SVGs mit eigenen Kompositionen für Duell, Teleport, Portale, Draft, Nebel, Teams, Sechseck, Viererbrett und Bosskampf. Mit `node scripts/build-thumbnails.mjs` und `node scripts/build-extra-thumbnails.mjs` lassen sie sich ohne zusätzliche Pakete neu erzeugen. Quellen und Lizenzhinweise stehen in `docs/thumbnails/NOTICE.txt`.
 
 ## Projektstruktur
 
@@ -72,7 +83,7 @@ Die neun Modus-Illustrationen liegen unter `docs/thumbnails/`. Sie sind SVGs mit
 
 ## Grenzen des Prototyps
 
-Alle neun Modi sind online spielbar. Im Online-Draft werden die Armeen getrennt gewählt und bleiben bis zum Start geheim. Die Uhren starten erst nach beiden Bestätigungen. Online-Nebel überträgt weder die volle Stellung noch den gegnerischen Zugverlauf. Konten und Ranglisten sind nicht verbunden. Ein Neuladen setzt eine lokale Partie zurück; Online-Räume bleiben 24 Stunden verfügbar und sind im selben Browser wieder erreichbar. Online-Uhren laufen auch im Menü und bei Verbindungsabbrüchen weiter. Lokale Uhren pausieren in Dialogen. Spezialzüge, Portaltransporte und lokales Zurücknehmen beginnen die Erfassung von Stellungswiederholungen neu.
+Alle 15 Modi sind online spielbar. Im Online-Draft werden die Armeen getrennt gewählt und bleiben bis zum Start geheim. Die Uhren starten erst nach beiden Bestätigungen. Online-Nebel überträgt weder die volle Stellung noch den gegnerischen Zugverlauf. Konten und Ranglisten sind nicht verbunden. Ein Neuladen setzt eine lokale Partie zurück; Online-Räume bleiben 24 Stunden verfügbar und sind im selben Browser wieder erreichbar. Online-Uhren laufen auch im Menü und bei Verbindungsabbrüchen weiter. Lokale Uhren pausieren in Dialogen. Spezialzüge, Portaltransporte und lokales Zurücknehmen beginnen die Erfassung von Stellungswiederholungen neu.
 
 ## Drittanbieter
 

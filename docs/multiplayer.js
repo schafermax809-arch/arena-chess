@@ -2,7 +2,7 @@ import {MULTI_MODES,SEAT_NAMES,PIECE_NAMES,SEATS,seatIds,validCell,cell,label,mu
 import {hexCells,hexRotate,hexLabel,isHex} from './hex-rules.js';
 import {armyColor,seatName} from './multiplayer-colors.js';
 import {applyArenaSkin,arenaCamp,hexCamp} from './arena-skins.js';
-import {OnlineRoom,createRoom,joinRoom,lastSeat} from './online.js?v=online-2';
+import {OnlineRoom,createRoom,joinRoom,lastSeat} from './online.js?v=extra-1';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const time=value=>{const n=Math.max(0,Math.ceil(value));return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`};
 const modeDescription=mode=>({teams:'Spielt zu viert in zwei Teams.',three:'Spielt zu dritt auf einem symmetrischen Sechseck.',four:'Spielt zu viert gegeneinander.',juggernaut:'Kämpft zu dritt gegen einen verstärkten Boss.'}[mode]);

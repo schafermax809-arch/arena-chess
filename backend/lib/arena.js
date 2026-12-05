@@ -1,7 +1,8 @@
 import {Chess,swapPosition,powerPosition,portalMoves,PORTAL_LAYOUTS,draftFen,visibleSquares,scanSquares} from './rules.js';
 import {POWERS,freshPowers,readyPower,spendPower,rechargePower,validArmy} from '../../docs/abilities.js';
 import {MULTI_MODES,isMulti,seatIds,initialMulti,settleMulti,applyMulti} from '../../docs/multiplayer-rules.js';
-const MODES=new Set(['classic','powers','chaos','draft','fog',...Object.keys(MULTI_MODES)]);
+import {EXTRA_MODES,isExtra,extraSeats,initialExtra,settleExtra,applyExtra,publicExtra} from '../../docs/extra-rules.js';
+const MODES=new Set(['classic','powers','chaos','draft','fog',...Object.keys(MULTI_MODES),...Object.keys(EXTRA_MODES)]);
 const ORIGINS=new Set(['https://schafermax809-arch.github.io','http://127.0.0.1:4175','http://localhost:4175']);
 const TTL=86400000;
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
@@ -11,8 +12,8 @@ const cleanName=value=>String(value||'').trim().replace(/[\p{Cc}\p{Cf}]/gu,'').s
 const hash=async token=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),n=>n.toString(16).padStart(2,'0')).join('');
 function validToken(token){if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))fail(401,'Dein Spielerschlüssel fehlt. Öffne den Raum auf deinem bisherigen Gerät.');return token}
 function roomCode(){const bytes=crypto.getRandomValues(new Uint8Array(10)),alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from(bytes,b=>alphabet[b%32]).join('')}
-function initialState(name,mode,duration,geometry,powersVersion){if(isMulti(mode))return initialMulti(mode,duration,name,geometry);return {mode,duration,phase:'waiting',players:{w:name,b:null},baseFen:new Chess().fen(),moves:[],fen:new Chess().fen(),clocks:{w:duration,b:duration},turnStartedAt:null,turn:'w',plies:0,abilities:powersVersion===2?freshPowers():{w:{swap:true,teleport:true,recall:true,energy:3},b:{swap:true,teleport:true,recall:true,energy:3}},captured:{w:[],b:[]},portalIndex:0,actions:[],draft:mode==='draft'?{w:null,b:null}:null,scouts:{w:true,b:true},revealed:{w:[],b:[]},ended:null,winner:null,lastEvent:null,receipts:[]}}
-export function settleClock(state,now){if(state.multi)return settleMulti(state,now);if(state.phase!=='playing'||!state.turnStartedAt)return false;const elapsed=Math.max(0,now-state.turnStartedAt)/1000;state.clocks[state.turn]=Math.max(0,state.clocks[state.turn]-elapsed);state.turnStartedAt=now;if(state.clocks[state.turn]===0){const chess=restoreChess(state);state.phase='finished';state.winner=chess.isInsufficientMaterial()?null:opposite(state.turn);state.ended=state.winner?`${state.players[state.winner]} gewinnt auf Zeit.`:'Remis nach Zeitablauf.';state.lastEvent={type:'timeout',id:crypto.randomUUID()};return true}return false}
+function initialState(name,mode,duration,geometry,powersVersion){if(isExtra(mode))return initialExtra(mode,duration,name);if(isMulti(mode))return initialMulti(mode,duration,name,geometry);return {mode,duration,phase:'waiting',players:{w:name,b:null},baseFen:new Chess().fen(),moves:[],fen:new Chess().fen(),clocks:{w:duration,b:duration},turnStartedAt:null,turn:'w',plies:0,abilities:powersVersion===2?freshPowers():{w:{swap:true,teleport:true,recall:true,energy:3},b:{swap:true,teleport:true,recall:true,energy:3}},captured:{w:[],b:[]},portalIndex:0,actions:[],draft:mode==='draft'?{w:null,b:null}:null,scouts:{w:true,b:true},revealed:{w:[],b:[]},ended:null,winner:null,lastEvent:null,receipts:[]}}
+export function settleClock(state,now){if(state.extra)return settleExtra(state,now);if(state.multi)return settleMulti(state,now);if(state.phase!=='playing'||!state.turnStartedAt)return false;const elapsed=Math.max(0,now-state.turnStartedAt)/1000;state.clocks[state.turn]=Math.max(0,state.clocks[state.turn]-elapsed);state.turnStartedAt=now;if(state.clocks[state.turn]===0){const chess=restoreChess(state);state.phase='finished';state.winner=chess.isInsufficientMaterial()?null:opposite(state.turn);state.ended=state.winner?`${state.players[state.winner]} gewinnt auf Zeit.`:'Remis nach Zeitablauf.';state.lastEvent={type:'timeout',id:crypto.randomUUID()};return true}return false}
 function restoreChess(s){const c=new Chess(s.baseFen);for(const move of s.moves)c.move(move);return c}
 function finish(s,c){const noMoves=s.mode==='chaos'?!portalMoves(c,PORTAL_LAYOUTS[s.portalIndex]).length:!c.moves().length;if(noMoves){if(c.isCheck()){s.winner=opposite(c.turn());s.ended=`${s.players[s.winner]} gewinnt durch Schachmatt.`}else s.ended='Remis durch Patt.'}else if(c.isInsufficientMaterial())s.ended='Remis: zu wenig Material.';else if(c.isThreefoldRepetition())s.ended='Remis durch dreifache Wiederholung.';else if(c.isDraw())s.ended='Remis.';if(s.ended)s.phase='finished'}
 export function applyAction(s,color,action,id,now){
@@ -60,6 +61,7 @@ export function applyAction(s,color,action,id,now){
 }
 function publicState(row,color,now){
   const s=JSON.parse(row.state);settleClock(s,now);
+  if(s.extra)return {room:row.id,you:color,revision:row.revision,expiresAt:row.expires_at,serverNow:now,...publicExtra(s,color)};
   const result={room:row.id,you:color,revision:row.revision,expiresAt:row.expires_at,serverNow:now,...Object.fromEntries(['mode','duration','phase','players','fen','clocks','turn','plies','abilities','captured','portalIndex','actions','ended','winner','lastEvent','multi'].map(k=>[k,s[k]])),presence:{w:now-row.seen_w<20000,b:!!row.guest_hash&&now-row.seen_b<20000}};
   if(s.mode==='draft'){
     result.draft={own:s.draft[color],ready:{w:!!s.draft.w,b:!!s.draft.b}};
@@ -110,6 +112,33 @@ async function handleMultiRoom(request,row,operation,db,now,respond){
   }
   fail(405,'Diese Methode ist nicht erlaubt.');
 }
+async function handleExtraRoom(request,row,operation,db,now,respond){
+  let state=JSON.parse(row.state);const ids=extraSeats(state.mode);
+  if(!operation&&request.method==='GET'&&!request.headers.get('X-Arena-Token'))return respond({room:row.id,mode:state.mode,extra:true,duration:state.duration,host:state.players.p0,phase:state.phase,full:ids.every(id=>state.players[id]!==null),players:state.players,availableSeats:ids.filter(id=>state.players[id]===null),expiresAt:row.expires_at});
+  if(operation==='join'&&request.method==='POST'){
+    const body=await readBody(request),tokenHash=await hash(validToken(body.token)),existing=ids.find(id=>state.extra.seatHashes[id]===tokenHash);if(existing)return respond(publicState(row,existing,now));
+    if(state.phase!=='waiting')fail(409,'Diese Partie nimmt keine weiteren Spieler auf.');
+    const available=ids.filter(id=>state.players[id]===null),seat=body.seat||available[0];if(!available.length||!available.includes(seat))fail(409,'Dieser Platz wurde inzwischen vergeben.');
+    state.players[seat]=cleanName(body.name);state.extra.seatHashes[seat]=tokenHash;if(ids.every(id=>state.players[id]!==null)){state.phase='playing';state.turnStartedAt=now}
+    row=await update(db,row,state);return respond(publicState(row,seat,now));
+  }
+  const tokenHash=await hash(validToken(request.headers.get('X-Arena-Token'))),seat=ids.find(id=>state.extra.seatHashes[id]===tokenHash);if(!seat)fail(403,'Du hast keinen Spielplatz in diesem Raum.');
+  if(!operation&&request.method==='GET'){
+    if(settleExtra(state,now)){try{row=await update(db,row,state)}catch(error){if(error.status!==409)throw error;row=await load(db,row.id,now)}}
+    return respond(publicState(row,seat,now));
+  }
+  if(operation==='actions'&&request.method==='POST'){
+    const body=await readBody(request);if(typeof body.id!=='string'||!/^[a-f0-9-]{36}$/.test(body.id)||!Number.isInteger(body.revision)||body.revision<0)fail(400,'Die Zugkennung ist ungültig.');
+    for(let attempt=0;attempt<4;attempt++){
+      state=JSON.parse(row.state);if(state.receipts.some(r=>r.id===body.id&&r.color===seat))return respond(publicState(row,seat,now));
+      if(body.revision>row.revision||!['realtime','tandem'].includes(state.mode)&&body.revision!==row.revision)fail(409,'Das Brett wurde aktualisiert. Prüfe deinen Zug.');
+      if(!settleExtra(state,now))applyExtra(state,seat,body.action,body.id,now);
+      state.receipts.push({id:body.id,color:seat});state.receipts=state.receipts.slice(-64);
+      try{row=await update(db,row,state);return respond(publicState(row,seat,now))}catch(error){if(error.status!==409||attempt===3)throw error;row=await load(db,row.id,now)}
+    }
+  }
+  fail(405,'Diese Methode ist nicht erlaubt.');
+}
 export async function handleArena(request,env,{now=Date.now()}={}){
   const origin=request.headers.get('Origin');const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,X-Arena-Token','Access-Control-Max-Age':'600'};
   if(origin&&ORIGINS.has(origin))headers['Access-Control-Allow-Origin']=origin;
@@ -118,21 +147,22 @@ export async function handleArena(request,env,{now=Date.now()}={}){
     if(origin&&!ORIGINS.has(origin))fail(403,'Diese Herkunft ist nicht freigegeben.');
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
     const path=new URL(request.url).pathname.replace(/^\/api/,'');
-    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:2,modes:[...MODES],ok:true});
+    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:3,modes:[...MODES],ok:true});
     const db=env.DB;if(!db)fail(503,'Der Spielserver wird gerade vorbereitet. Bitte versuche es gleich erneut.');
     if(path==='/rooms'&&request.method==='POST'){
       const body=await readBody(request),token=validToken(body.token),hostHash=await hash(token);
       if(!MODES.has(body.mode)||![180,300,600,900].includes(body.duration))fail(400,'Wähle einen verfügbaren Online-Modus und eine gültige Bedenkzeit.');
-      const previous=await db.prepare('SELECT * FROM arena_rooms WHERE host_hash=?1').bind(hostHash).first();if(previous&&previous.expires_at>now)return respond(publicState(previous,isMulti(JSON.parse(previous.state).mode)?'p0':'w',now));
+      const previous=await db.prepare('SELECT * FROM arena_rooms WHERE host_hash=?1').bind(hostHash).first();if(previous&&previous.expires_at>now)return respond(publicState(previous,(isExtra(JSON.parse(previous.state).mode)||isMulti(JSON.parse(previous.state).mode))?'p0':'w',now));
       const ip=request.headers.get('CF-Connecting-IP')||request.headers.get('oai-authenticated-user-id')||'shared';const key=await hash(`${ip}:${Math.floor(now/3600000)}`);
       const limit=await db.prepare('INSERT INTO arena_limits (key,n,expires_at) VALUES (?1,1,?2) ON CONFLICT(key) DO UPDATE SET n=n+1 RETURNING n').bind(key,now+3600000).first();if(limit.n>30)fail(429,'Zu viele neue Räume. Bitte probiere es später erneut.');
       await db.batch([db.prepare('DELETE FROM arena_rooms WHERE expires_at<?1').bind(now),db.prepare('DELETE FROM arena_limits WHERE expires_at<?1').bind(now)]);
-      const id=roomCode(),state=initialState(cleanName(body.name),body.mode,body.duration,body.geometry==='hex-v1'?'hex-v1':'cross',body.powersVersion);if(state.multi)state.seatHashes.p0=hostHash;
+      const id=roomCode(),state=initialState(cleanName(body.name),body.mode,body.duration,body.geometry==='hex-v1'?'hex-v1':'cross',body.powersVersion);if(state.multi)state.seatHashes.p0=hostHash;if(state.extra)state.extra.seatHashes.p0=hostHash;
       await db.prepare('INSERT INTO arena_rooms (id,host_hash,state,revision,expires_at,seen_w,seen_b) VALUES (?1,?2,?3,0,?4,?5,0)').bind(id,hostHash,JSON.stringify(state),now+TTL,now).run();
-      return respond(publicState({id,host_hash:hostHash,guest_hash:null,state:JSON.stringify(state),revision:0,expires_at:now+TTL,seen_w:now,seen_b:0},state.multi?'p0':'w',now),201);
+      return respond(publicState({id,host_hash:hostHash,guest_hash:null,state:JSON.stringify(state),revision:0,expires_at:now+TTL,seen_w:now,seen_b:0},(state.multi||state.extra)?'p0':'w',now),201);
     }
     const match=/^\/rooms\/([A-HJ-NP-Z2-9]{10})(?:\/(join|actions))?$/.exec(path);if(!match)fail(404,'Diese Adresse gibt es nicht.');
     const [,id,operation]=match;let row=await load(db,id,now);
+    if(JSON.parse(row.state).extra)return await handleExtraRoom(request,row,operation,db,now,respond);
     if(JSON.parse(row.state).multi)return await handleMultiRoom(request,row,operation,db,now,respond);
     if(!operation&&request.method==='GET'&&!request.headers.get('X-Arena-Token')){const s=JSON.parse(row.state);return respond({room:id,mode:s.mode,duration:s.duration,host:s.players.w,phase:s.phase,full:!!row.guest_hash,expiresAt:row.expires_at})}
     if(operation==='join'&&request.method==='POST'){
