@@ -4,6 +4,12 @@ Eine ruhige Schacharena mit 15 Spielmodi, animierten Zügen, bewegten Portalen u
 
 **[Arena spielen](https://schafermax809-arch.github.io/arena-chess/)**
 
+Neue Räume öffnen zuerst eine gemeinsame **Lobby**. Alle können einen Modus und die Bedenkzeit vorschlagen; ein Wechsel braucht die Zustimmung aller anwesenden Personen. Danach starten alle über „Bereit zum Spielen“. Nach einer Partie führt „Modus wechseln“ zurück zur Lobby. Raumcode, Einladungslink und Zugangsschlüssel bleiben erhalten. Modi mit mehr Plätzen warten auf zusätzliche Teilnehmer. Für einen kleineren Modus können Personen den Raum verlassen und später über denselben Link wieder beitreten. Während einer laufenden Partie ist kein Moduswechsel möglich.
+
+Die Modusnamen sind auf Englisch: Classic, Power Chess, Chaos, Draft, Fog of War, Team Chess, Three Player, Four Player, Juggernaut, Bughouse, Atomic, King of the Hill, Shrinking Arena, Realtime Chess und Secret Missions. Die restliche Oberfläche und Regeln bleiben auf Deutsch.
+
+Bei Partieende zeigt jede Arena einen animierten Ergebnisdialog und einen dauerhaften Hinweis über dem Brett: persönlicher Sieg, Niederlage oder Remis. In Team-Modi zählt der Teamsieg auch für bereits ausgeschiedene Partner. Eine ausgeschiedene Armee erhält sofort einen Hinweis, während die übrigen weiterspielen. Die Animationen berücksichtigen reduzierte Bewegung. Rematch und Moduswechsel sind direkt im Ergebnisdialog verfügbar.
+
 Online funktionieren **Klassisch, Fähigkeiten, Chaos, Draft, Nebel, 2v2, 1v1v1, 1v1v1v1, 3v1 Juggernaut, Tandem 2v2, Explosionsschach, König des Hügels, Schrumpfende Arena, Echtzeit-Schach und Geheime Missionen**. Raum erstellen, Link kopieren und den Freund beitreten lassen. Keine Registrierung. Wiederbeitritt im selben Browser wird unterstützt; Online-Uhren laufen auf dem Server weiter.
 
 Nach Partieende können alle im selben Raum ein **Rematch** anbieten und annehmen. Erst mit der Zustimmung aller startet die neue Partie. Farben und Rollen wechseln, Uhren und Variantenfortschritt werden zurückgesetzt. In Tandem bleiben die Teams zusammen und wechseln Brett und Farbe. Lokal startet ein Rematch direkt mit vertauschten Farben.

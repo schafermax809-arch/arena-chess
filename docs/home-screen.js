@@ -1,4 +1,5 @@
-const modes={classic:'Klassisch',powers:'Fähigkeiten',chaos:'Chaos',draft:'Draft',fog:'Nebel'};
+import {MODE_NAMES} from './mode-names.js';
+const modes=Object.fromEntries(['classic','powers','chaos','draft','fog'].map(id=>[id,MODE_NAMES[id]]));
 let filter='all',previewMode;
 function filterCards(){document.querySelector('#home-view').dataset.filter=filter;for(const card of document.querySelectorAll('#mode-cards .mode-card,#multiplayer-menu .multi-mode-card,#extra-menu .extra-mode-card'))card.hidden=filter!=='all'&&(filter==='duel'?!(card.dataset.lobbyMode||card.dataset.players==='2'):!!(card.dataset.lobbyMode||card.dataset.players==='2'))}
 function selectFilter(value){filter=value;for(const button of document.querySelectorAll('[data-catalog-filter]'))button.setAttribute('aria-pressed',String(button.dataset.catalogFilter===filter));filterCards()}

@@ -2,6 +2,7 @@ import {Chess,swapPosition,powerPosition,portalMoves,PORTAL_LAYOUTS,draftFen,vis
 import {POWERS,freshPowers,readyPower,spendPower,rechargePower,validArmy} from '../../docs/abilities.js';
 import {MULTI_MODES,isMulti,seatIds,initialMulti,settleMulti,applyMulti} from '../../docs/multiplayer-rules.js';
 import {EXTRA_MODES,isExtra,extraSeats,initialExtra,settleExtra,applyExtra,publicExtra} from '../../docs/extra-rules.js';
+import {modeSize} from '../../docs/mode-names.js';
 const MODES=new Set(['classic','powers','chaos','draft','fog',...Object.keys(MULTI_MODES),...Object.keys(EXTRA_MODES)]);
 const ORIGINS=new Set(['https://schafermax809-arch.github.io','http://127.0.0.1:4175','http://localhost:4175']);
 const TTL=86400000;
@@ -15,8 +16,55 @@ function roomCode(){const bytes=crypto.getRandomValues(new Uint8Array(10)),alpha
 function seatFor(row,s,actor){const hashes=s.extra?.seatHashes||s.seatHashes;if(hashes)return Object.keys(s.players).find(id=>hashes[id]===actor)||null;return actor===row.host_hash?'w':actor===row.guest_hash?'b':null}
 const received=(s,body,actor,seat)=>s.receipts.some(r=>r.id===body.id&&(r.actor?r.actor===actor:r.color===seat));
 function checkRound(s,body){if(body.round===undefined?(s.round||1)>1:body.round!==(s.round||1))fail(409,'Diese Aktion gehört zu einer früheren Partie. Das Brett wird aktualisiert.')}
+const lobbyFields=s=>({lobby:!!s.lobby,roomVote:s.roomVote||null,roomReady:s.roomReady||[]});
+function changeRoomMode(s,row,mode,duration,id){
+  if(!MODES.has(mode)||![180,300,600,900].includes(duration))fail(400,'Wähle einen verfügbaren Modus und eine gültige Bedenkzeit.');
+  const hashes=s.extra?.seatHashes||s.seatHashes||{w:row.host_hash,b:row.guest_hash},members=Object.keys(s.players).filter(id=>s.players[id]!==null);
+  if(members.length>modeSize(mode))fail(409,`Dieser Modus hat ${modeSize(mode)} Plätze. Im Raum sind ${members.length} Personen. Verlasst zuerst die überzähligen Plätze.`);
+  members.sort((a,b)=>Number(hashes[b]===row.host_hash)-Number(hashes[a]===row.host_hash));
+  const fresh=initialState('',mode,duration,'hex-v1',2),ids=Object.keys(fresh.players),keys={};for(const seat of ids)fresh.players[seat]=null;
+  members.forEach((old,i)=>{fresh.players[ids[i]]=s.players[old];keys[ids[i]]=hashes[old]});if(fresh.extra)fresh.extra.seatHashes=keys;else fresh.seatHashes=keys;
+  Object.assign(fresh,{lobby:true,roomVote:null,roomReady:[],round:(s.round||1)+1,receipts:s.receipts,lastEvent:{id,type:'mode-change',mode}});for(const key of Object.keys(s))delete s[key];Object.assign(s,fresh);
+}
+async function handleLobby(request,row,operation,db,now,respond){
+  const initial=JSON.parse(row.state),types=['propose-mode','vote-mode','ready','leave-room'];
+  if(!operation&&request.method==='GET'&&!request.headers.get('X-Arena-Token')&&(initial.lobby||initial.roomVote))return respond({room:row.id,mode:initial.mode,duration:initial.duration,host:Object.values(initial.players).find(Boolean)||'Ein Freund',phase:initial.phase,lobby:!!initial.lobby,full:Object.values(initial.players).every(Boolean),players:initial.players,availableSeats:Object.keys(initial.players).filter(id=>initial.players[id]===null),extra:!!initial.extra,multi:!!initial.multi,expiresAt:row.expires_at});
+  const joining=operation==='join'&&request.method==='POST'&&initial.lobby;
+  if(!joining&&!(operation==='actions'&&request.method==='POST'))return null;
+  const body=await readBody(request.clone());if(!joining&&!types.includes(body.action?.type))return null;
+  const actor=await hash(validToken(joining?body.token:request.headers.get('X-Arena-Token')));
+  if(!joining&&(typeof body.id!=='string'||!/^[a-f0-9-]{36}$/.test(body.id)))fail(400,'Die Zugkennung ist ungültig.');
+  for(let attempt=0;attempt<5;attempt++){
+    const s=JSON.parse(row.state);let seat=seatFor(row,s,actor);
+    if(joining){
+      if(seat)return respond(publicState(row,seat,now));if(!s.lobby||s.phase!=='waiting')fail(409,'Der Raum hat die Partie bereits gestartet.');
+      const available=Object.keys(s.players).filter(id=>s.players[id]===null);seat=body.seat||available[0];if(!available.includes(seat))fail(409,'Dieser Platz ist inzwischen vergeben.');
+      s.players[seat]=cleanName(body.name);const hashes=s.extra?.seatHashes||s.seatHashes;if(!hashes)fail(409,'Dieser Raum muss zuerst in die Lobby wechseln.');hashes[seat]=actor;s.roomReady=[];s.roomVote=null;
+    }else{
+      if(received(s,body,actor,seat))return body.action.type==='leave-room'?respond({left:true,room:row.id}):respond(publicState(row,seat,now));
+      if(!seat)fail(403,'Du hast keinen Spielplatz in diesem Raum.');checkRound(s,body);if(!['waiting','finished'].includes(s.phase))fail(409,'Die laufende Partie muss zuerst beendet werden.');
+      const ids=Object.keys(s.players).filter(id=>s.players[id]!==null),a=body.action;
+      if(a.type==='propose-mode'){
+        const duration=a.duration??s.duration;if(!MODES.has(a.mode)||![180,300,600,900].includes(duration))fail(400,'Wähle einen verfügbaren Modus und eine gültige Bedenkzeit.');if(ids.length>modeSize(a.mode))fail(409,`Für ${modeSize(a.mode)} Plätze müssen zuerst Personen den Raum verlassen.`);
+        s.roomReady=[];s.rematch=null;s.roomVote={id:body.id,mode:a.mode,duration,votes:[seat]};if(ids.length===1)changeRoomMode(s,row,a.mode,duration,body.id);
+      }else if(a.type==='vote-mode'){
+        const vote=s.roomVote;if(!vote||vote.id!==a.proposalId)fail(409,'Dieser Vorschlag ist nicht mehr aktuell.');
+        if(a.approve===false){s.roomVote=null;s.lastEvent={id:body.id,type:'mode-rejected'}}else{vote.votes=[...new Set([...vote.votes,seat])];if(ids.every(id=>vote.votes.includes(id)))changeRoomMode(s,row,vote.mode,vote.duration,body.id)}
+      }else if(a.type==='ready'){
+        if(!s.lobby||s.phase!=='waiting')fail(409,'Öffnet zuerst die Raum-Lobby.');if(s.roomVote)fail(409,'Stimmt zuerst über den Modusvorschlag ab.');
+        s.roomReady=(s.roomReady||[]).filter(id=>id!==seat);if(a.ready!==false)s.roomReady.push(seat);
+        if(ids.length===modeSize(s.mode)&&ids.every(id=>s.roomReady.includes(id))){s.lobby=false;s.roomReady=[];s.phase=s.mode==='draft'?'drafting':'playing';s.turnStartedAt=s.phase==='playing'?now:null;s.lastEvent={id:body.id,type:'start'}}
+      }else if(a.type==='leave-room'){
+        if(!s.lobby&&s.phase!=='finished')fail(409,'Du kannst den Raum erst in der Lobby verlassen.');if(!s.extra&&!s.seatHashes)s.seatHashes={w:row.host_hash,b:row.guest_hash};s.players[seat]=null;delete(s.extra?.seatHashes||s.seatHashes)[seat];s.roomReady=[];s.roomVote=null;
+      }
+      s.receipts.push({id:body.id,color:seat,actor});s.receipts=s.receipts.slice(-64);
+    }
+    try{row=await update(db,row,s);return !joining&&body.action.type==='leave-room'?respond({left:true,room:row.id}):respond(publicState(row,seatFor(row,s,actor),now))}catch(error){if(error.status!==409||attempt===4)throw error;row=await load(db,row.id,now)}
+  }
+}
 function applyRematch(s,seat,type,id,now,row){
   if(s.phase!=='finished')fail(409,'Ein Rematch ist erst nach Partieende möglich.');
+  if(s.roomVote)fail(409,'Stimmt zuerst über den Modusvorschlag ab.');
   const ids=Object.keys(s.players).filter(id=>s.players[id]!==null),votes=new Set(s.rematch?.votes||[]);
   if(!ids.includes(seat))fail(403,'Du hast keinen Spielplatz in dieser Partie.');
   if(type==='cancel-rematch')votes.delete(seat);else votes.add(seat);
@@ -86,8 +134,8 @@ export function applyAction(s,color,action,id,now){
 }
 function publicState(row,color,now){
   const s=JSON.parse(row.state);settleClock(s,now);
-  if(s.extra)return {room:row.id,you:color,revision:row.revision,expiresAt:row.expires_at,serverNow:now,round:s.round||1,rematch:s.rematch||null,...publicExtra(s,color)};
-  const result={room:row.id,you:color,revision:row.revision,expiresAt:row.expires_at,serverNow:now,round:s.round||1,rematch:s.rematch||null,...Object.fromEntries(['mode','duration','phase','players','fen','clocks','turn','plies','abilities','captured','portalIndex','actions','ended','winner','lastEvent','multi'].map(k=>[k,s[k]])),presence:{w:now-row.seen_w<20000,b:!!row.guest_hash&&now-row.seen_b<20000}};
+  if(s.extra)return {room:row.id,you:color,revision:row.revision,expiresAt:row.expires_at,serverNow:now,round:s.round||1,rematch:s.rematch||null,...lobbyFields(s),...publicExtra(s,color)};
+  const result={room:row.id,you:color,revision:row.revision,expiresAt:row.expires_at,serverNow:now,round:s.round||1,rematch:s.rematch||null,...lobbyFields(s),...Object.fromEntries(['mode','duration','phase','players','fen','clocks','turn','plies','abilities','captured','portalIndex','actions','ended','winner','lastEvent','multi'].map(k=>[k,s[k]])),presence:{w:now-row.seen_w<20000,b:!!s.players.b&&now-row.seen_b<20000}};
   if(s.mode==='draft'){
     result.draft={own:s.draft[color],ready:{w:!!s.draft.w,b:!!s.draft.b}};
     if(['waiting','drafting'].includes(s.phase)){delete result.fen;result.lastEvent=null}
@@ -172,7 +220,7 @@ export async function handleArena(request,env,{now=Date.now()}={}){
     if(origin&&!ORIGINS.has(origin))fail(403,'Diese Herkunft ist nicht freigegeben.');
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
     const path=new URL(request.url).pathname.replace(/^\/api/,'');
-    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:4,modes:[...MODES],ok:true});
+    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:5,modes:[...MODES],ok:true});
     const db=env.DB;if(!db)fail(503,'Der Spielserver wird gerade vorbereitet. Bitte versuche es gleich erneut.');
     if(path==='/rooms'&&request.method==='POST'){
       const body=await readBody(request),token=validToken(body.token),hostHash=await hash(token);
@@ -182,11 +230,13 @@ export async function handleArena(request,env,{now=Date.now()}={}){
       const limit=await db.prepare('INSERT INTO arena_limits (key,n,expires_at) VALUES (?1,1,?2) ON CONFLICT(key) DO UPDATE SET n=n+1 RETURNING n').bind(key,now+3600000).first();if(limit.n>30)fail(429,'Zu viele neue Räume. Bitte probiere es später erneut.');
       await db.batch([db.prepare('DELETE FROM arena_rooms WHERE expires_at<?1').bind(now),db.prepare('DELETE FROM arena_limits WHERE expires_at<?1').bind(now)]);
       const id=roomCode(),state=initialState(cleanName(body.name),body.mode,body.duration,body.geometry==='hex-v1'?'hex-v1':'cross',body.powersVersion);if(state.multi)state.seatHashes.p0=hostHash;if(state.extra)state.extra.seatHashes.p0=hostHash;
+      if(body.lobby===true){state.lobby=true;state.roomReady=[];if(!state.multi&&!state.extra)state.seatHashes={w:hostHash}}
       await db.prepare('INSERT INTO arena_rooms (id,host_hash,state,revision,expires_at,seen_w,seen_b) VALUES (?1,?2,?3,0,?4,?5,0)').bind(id,hostHash,JSON.stringify(state),now+TTL,now).run();
       return respond(publicState({id,host_hash:hostHash,guest_hash:null,state:JSON.stringify(state),revision:0,expires_at:now+TTL,seen_w:now,seen_b:0},(state.multi||state.extra)?'p0':'w',now),201);
     }
     const match=/^\/rooms\/([A-HJ-NP-Z2-9]{10})(?:\/(join|actions))?$/.exec(path);if(!match)fail(404,'Diese Adresse gibt es nicht.');
     const [,id,operation]=match;let row=await load(db,id,now);
+    const lobbyResponse=await handleLobby(request,row,operation,db,now,respond);if(lobbyResponse)return lobbyResponse;
     if(JSON.parse(row.state).extra)return await handleExtraRoom(request,row,operation,db,now,respond);
     if(JSON.parse(row.state).multi)return await handleMultiRoom(request,row,operation,db,now,respond);
     if(!operation&&request.method==='GET'&&!request.headers.get('X-Arena-Token')){const s=JSON.parse(row.state);return respond({room:id,mode:s.mode,duration:s.duration,host:s.players.w,phase:s.phase,full:!!row.guest_hash,expiresAt:row.expires_at})}
