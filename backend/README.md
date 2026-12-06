@@ -41,6 +41,9 @@ node backend/tests/rooms.mjs
 - Der Einladungslink enthält nur diesen Code. Der Spielerschlüssel bleibt im Browser und wird als `X-Arena-Token` übertragen.
 - Beim Beitritt startet die Partie. Online-Uhren laufen auch bei geschlossenem Dialog, im Menü oder nach einer Trennung weiter.
 - Jede Aktion enthält die erwartete Revision und eine eindeutige Kennung. Der Server validiert den Zug und schreibt den neuen Zustand mit einem atomaren Revisionsvergleich.
+- Antworten enthalten zusätzlich `round`, Aktionen senden diese Rundennummer mit. Alte Clients ohne Rundennummer bleiben in ihrer ersten Partie kompatibel; ab dem ersten Rematch werden veraltete Aktionen abgelehnt.
+- Nach Partieende sammeln `rematch` und `cancel-rematch` die Zustimmung aller ursprünglichen Teilnehmer, auch ausgeschiedener Armeen. Der letzte bestätigte Wunsch erzeugt atomar einen frischen Zustand im selben Raum. Die Zugangsschlüssel bleiben gültig und werden den neuen Farben beziehungsweise Rollen zugeordnet. Wiederholungen werden anhand von Kennung und Spieler-Hash erkannt, auch nach dem Farbwechsel.
+- Premoves bleiben im Browser und werden beim eigenen Zug gegen die aktuelle Stellung geprüft. Der Server behandelt sie als normale validierte Aktionen. Auch beendete Partien werden weiter synchronisiert, damit Rematch-Angebote und der Neustart ankommen.
 - Wiederholte Anfragen mit derselben Kennung führen keinen zweiten Zug aus. Konkurrierende Schreibvorgänge werden atomar aufgelöst. In Tandem und Echtzeit werden unabhängige, weiterhin gültige Aktionen mit begrenzten Wiederholungen auf den neuesten Zustand angewendet.
 - Der Browser synchronisiert etwa einmal pro Sekunde (Echtzeit alle 300 Millisekunden), berechnet die Uhren zwischen Antworten weiter und verbindet sich nach Fehlern erneut.
 - Räume sind 24 Stunden verfügbar. Abgelaufene Räume werden beim Erstellen neuer Räume aufgeräumt.

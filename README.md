@@ -6,6 +6,12 @@ Eine ruhige Schacharena mit 15 Spielmodi, animierten Zügen, bewegten Portalen u
 
 Online funktionieren **Klassisch, Fähigkeiten, Chaos, Draft, Nebel, 2v2, 1v1v1, 1v1v1v1, 3v1 Juggernaut, Tandem 2v2, Explosionsschach, König des Hügels, Schrumpfende Arena, Echtzeit-Schach und Geheime Missionen**. Raum erstellen, Link kopieren und den Freund beitreten lassen. Keine Registrierung. Wiederbeitritt im selben Browser wird unterstützt; Online-Uhren laufen auf dem Server weiter.
 
+Nach Partieende können alle im selben Raum ein **Rematch** anbieten und annehmen. Erst mit der Zustimmung aller startet die neue Partie. Farben und Rollen wechseln, Uhren und Variantenfortschritt werden zurückgesetzt. In Tandem bleiben die Teams zusammen und wechseln Brett und Farbe. Lokal startet ein Rematch direkt mit vertauschten Farben.
+
+Die Spielerzeilen zeigen den **Materialwert**: Bauer 1, Springer und Läufer 3, Turm 5, Dame 9. Ein positives Plus zeigt den Materialvorteil, bei Team-Modi den gemeinsamen Vorteil. Tandem zählt Reservefiguren mit. Im Nebel bleibt der gegnerische Wert verborgen; während des lokalen Seitenwechsels sind beide Werte verdeckt.
+
+Online lässt sich während der gegnerischen Zugzeit ein **Premove** durch Figur und Zielfeld vormerken. Ein weiterer vollständiger Premove ersetzt ihn. Die markierten Felder und die Leiste zeigen den vorgemerkten Zug; Abbrechen, Escape oder Rechtsklick löschen ihn. Beim Zugwechsel wird er erneut auf Gültigkeit geprüft und einmal gesendet. Tandem unterstützt auch Reservezüge. Echtzeit-Schach benötigt keine Premoves, da beide Seiten gleichzeitig ziehen. Das Verlassen der Arena löscht den vorgemerkten Zug.
+
 ## Lokal starten
 
 Voraussetzung: Node.js 24. Für die statische Oberfläche und den lokalen Testserver müssen keine Pakete installiert werden.

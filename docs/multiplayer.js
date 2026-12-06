@@ -2,7 +2,8 @@ import {MULTI_MODES,SEAT_NAMES,PIECE_NAMES,SEATS,seatIds,validCell,cell,label,mu
 import {hexCells,hexRotate,hexLabel,isHex} from './hex-rules.js';
 import {armyColor,seatName} from './multiplayer-colors.js';
 import {applyArenaSkin,arenaCamp,hexCamp} from './arena-skins.js';
-import {OnlineRoom,createRoom,joinRoom,lastSeat} from './online.js?v=extra-1';
+import {OnlineRoom,createRoom,joinRoom,lastSeat} from './online.js?v=match-1';
+import {materialState,materialHTML,multiPlan,renderRematch,renderPremove,markPremove} from './match-tools.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const time=value=>{const n=Math.max(0,Math.ceil(value));return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`};
 const modeDescription=mode=>({teams:'Spielt zu viert in zwei Teams.',three:'Spielt zu dritt auf einem symmetrischen Sechseck.',four:'Spielt zu viert gegeneinander.',juggernaut:'Kämpft zu dritt gegen einen verstärkten Boss.'}[mode]);
@@ -18,12 +19,14 @@ export class Multiplayer{
     this.find('#multi-home').onclick=onHome;this.find('#multi-rules').onclick=()=>this.rules(this.state.mode);this.find('#multi-rotate').onclick=()=>{this.rotation=(this.rotation+1)%(isHex(this.state)?3:4);this.renderBoard()};this.find('#multi-copy').onclick=()=>this.copy();
     this.find('#multi-resign').onclick=()=>{this.openModal('<p class="eyebrow">DEINE ARMEE VERLÄSST DIE ARENA</p><h2>Wirklich aufgeben?</h2><p>Deine Armee scheidet aus. Die anderen spielen weiter, sofern der Sieg noch offen ist.</p><button class="primary" id="multi-confirm-resign">Aufgeben</button>');document.querySelector('#multi-confirm-resign').onclick=()=>{this.closeModal();this.room.command({type:'resign'})}};
     this.find('#multi-board').addEventListener('click',e=>{const square=e.target.closest('[data-multi-square]');if(square)this.choose(square.dataset.multiSquare)});
+    this.find('.multi-sidebar').insertAdjacentHTML('beforeend','<div class="rematch-panel" id="multi-rematch" hidden></div>');this.find('.multi-board-footer').insertAdjacentHTML('beforebegin','<div class="premove-bar" id="multi-premove" role="status" hidden></div>');
+    const cancel=()=>{this.selected=null;this.room?.cancelPremove();if(this.state)this.renderBoard()};this.find('#multi-board').oncontextmenu=e=>{e.preventDefault();cancel()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!this.view.hidden)cancel()});
     setInterval(()=>{if(this.active&&!this.view.hidden)this.renderClocks()},100);
   }
   find(selector){return this.view.querySelector(selector)}
   get active(){return !!this.room}
   get canPlay(){return this.room?.connected&&!this.room.busy&&this.state?.phase==='playing'&&this.state.turn===this.state.you&&this.state.multi.alive[this.state.you]}
-  hide(){this.view.hidden=true;document.body.classList.remove('in-multiplayer')}
+  hide(){this.room?.cancelPremove();this.selected=null;this.view.hidden=true;document.body.classList.remove('in-multiplayer')}
   show(){if(!this.active)return;this.onEnter();this.view.hidden=false;document.body.classList.add('in-multiplayer');this.render();window.scrollTo({top:0,behavior:'instant'})}
   stop(){this.room?.stop();this.room=null;this.state=null;this.selected=null;this.hide()}
   rules(mode){let m=MULTI_MODES[mode];if(mode==='three'&&this.state?.mode==='three'&&!this.view.hidden&&!isHex(this.state))m={...m,rules:['Dieser Raum verwendet noch das alte Kreuzbrett. Neue Dreier-Räume verwenden das symmetrische Sechseck.','Die Figuren ziehen wie gewohnt. Keine Rochade und kein en passant. Bauern werden an der gegenüberliegenden Brettkante zur Dame.','Königsschlag: Der letzte verbleibende König gewinnt.']};this.openModal(`<p class="eyebrow">${m.name}</p><h2>${m.label}</h2><ul>${m.rules.map(rule=>`<li>${rule}</li>`).join('')}</ul><button class="primary" id="multi-understood">Alles klar</button>`);document.querySelector('#multi-understood').onclick=this.closeModal}
@@ -39,15 +42,15 @@ export class Multiplayer{
   }
   activate(seat,state){
     this.onBeforeActivate();this.stop();this.rotation=isHex(state)?(3-(+state.you[1]))%3:+state.you[1];this.revision=-1;
-    this.room=new OnlineRoom(seat,{onState:s=>this.accept(s),onConnection:()=>{if(this.state)this.renderConnection()},onError:message=>this.notify(message)});
+    this.room=new OnlineRoom(seat,{onState:s=>this.accept(s),onConnection:()=>{if(this.state)this.renderConnection()},onPremoveChange:()=>{if(this.state){this.renderBoard();this.renderConnection()}},onError:message=>this.notify(message)});
     const url=new URL(location.href);url.searchParams.set('room',seat.room);history.replaceState(null,'',url);this.room.start(state);this.show();
   }
-  accept(state){const changed=state.revision!==this.revision;this.state=state;if(changed){this.selected=null;this.revision=state.revision;this.render()}else{this.renderClocks();this.renderConnection()}}
+  accept(state){const changed=state.revision!==this.revision,newRound=(state.round||1)!==(this.state?.round||1);this.state=state;if(changed){if(newRound){this.rotation=isHex(state)?(3-(+state.you[1]))%3:+state.you[1];this.selected=null}else if(!this.room.canQueue||state.multi.board[this.selected]?.owner!==state.you)this.selected=null;this.revision=state.revision;this.render()}else{this.renderClocks();this.renderConnection()}}
   async copy(){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('room',this.state.room);try{await navigator.clipboard.writeText(url.href);this.notify('Einladungslink kopiert. Alle Mitspieler nutzen denselben Link.')}catch{this.openModal(`<h2>Dein Einladungslink</h2><div class="share-link">${esc(url.href)}</div>`)}}
   render(){
     if(!this.state)return;const s=this.state,m=MULTI_MODES[s.mode];
     this.view.dataset.variant=s.mode;this.view.dataset.geometry=isHex(s)?'hex':'cross';this.find('#multi-title').textContent=m.label;this.find('#multi-eyebrow').textContent=`${m.name} · ${m.tag}`;this.find('#multi-room-label').textContent=`Online · Raum ${s.room}`;
-    const ids=seatIds(s.mode);this.find('#multi-roster').innerHTML=ids.map(id=>`<div class="multi-player seat-${id} ${s.turn===id&&s.phase==='playing'?'active':''} ${!s.multi.alive[id]?'eliminated':''}"><span class="multi-avatar">${id==='p0'&&s.mode==='juggernaut'?'♛':seatName(s.mode,id)[0]}</span><div><strong>${esc(s.players[id]||'Platz frei')}${id===s.you?' <small>Du</small>':''}</strong><span>${seatName(s.mode,id)}${s.mode==='teams'?` · ${+id[1]%2===0?'Team Rot':'Team Blau'}`:s.mode==='juggernaut'?id==='p0'?' · Boss':' · Herausforderer':''}${!s.multi.alive[id]?' · Ausgeschieden':''}</span></div><time data-multi-clock="${id}"></time></div>`).join('');
+    const ids=seatIds(s.mode),material=materialState(s);this.find('#multi-roster').innerHTML=ids.map(id=>`<div class="multi-player seat-${id} ${s.turn===id&&s.phase==='playing'?'active':''} ${!s.multi.alive[id]?'eliminated':''}"><span class="multi-avatar">${id==='p0'&&s.mode==='juggernaut'?'♛':seatName(s.mode,id)[0]}</span><div><strong>${esc(s.players[id]||'Platz frei')}${id===s.you?' <small>Du</small>':''}</strong><span>${seatName(s.mode,id)}${s.mode==='teams'?` · ${+id[1]%2===0?'Team Rot':'Team Blau'}`:s.mode==='juggernaut'?id==='p0'?' · Boss':' · Herausforderer':''}${!s.multi.alive[id]?' · Ausgeschieden':''}</span>${materialHTML(material,id)}</div><time data-multi-clock="${id}"></time></div>`).join('');
     this.find('#multi-turn-track').innerHTML=ids.map(id=>`<span class="seat-${id} ${id===s.turn&&s.phase==='playing'?'current':''} ${!s.multi.alive[id]?'out':''}">${seatName(s.mode,id)}</span>`).join('<i>·</i>');
     this.find('#multi-boss').innerHTML=s.mode==='juggernaut'?`<div class="multi-boss-health"><span class="eyebrow">JUGGERNAUT · KÖNIGSTREFFER</span><strong>${Array.from({length:3},(_,i)=>`<i class="${i<(s.multi.alive.p0?s.multi.hp:0)?'full':''}">◆</i>`).join('')}</strong><p>Boss-Zug zwischen jedem Herausforderer. Damen ziehen auch wie Springer.</p></div>`:'';
     this.find('#multi-log').innerHTML=s.actions.slice(-60).map(a=>`<p class="${a.special?'event':'seat-'+a.color}">${esc(a.special||`${seatName(s.mode,a.color)} · ${a.san}`)}</p>`).join('')||'<p class="empty-history">Noch keine Züge</p>';
@@ -59,10 +62,11 @@ export class Multiplayer{
     this.find('#multi-online').textContent=!this.room.connected?'Verbindung unterbrochen. Wir verbinden dich erneut.':this.room.busy?'Dein Zug wird bestätigt …':s.phase==='waiting'?`${count} von ${m.count} Spielern da. Teile den Link mit deinen Mitspielern.`:s.phase==='finished'?s.ended:`Du spielst ${seatName(s.mode,s.you)}${s.mode==='juggernaut'&&s.you==='p0'?' als Juggernaut':''}. Verbunden.`;
     this.find('#multi-status').textContent=s.ended|| (s.phase==='waiting'?'Alle Armeen starten gemeinsam.':!s.multi.alive[s.you]?'Du bist ausgeschieden und schaust zu.':this.room.busy?'Zug wird gesendet …':s.turn===s.you?'Dein Zug. Wähle eine Figur.':`${s.players[s.turn]} (${seatName(s.mode,s.turn)}) ist am Zug.`);
     this.find('#multi-board').setAttribute('aria-busy',String(this.room.busy));
+    renderRematch(this.find('#multi-rematch'),s,this.room);renderPremove(this.find('#multi-premove'),this.room,()=>{this.selected=null;this.room.cancelPremove()});
   }
   renderClocks(){const clocks=this.room?.clocks();if(!clocks)return;for(const el of this.view.querySelectorAll('[data-multi-clock]')){el.textContent=time(clocks[el.dataset.multiClock]);el.classList.toggle('low',clocks[el.dataset.multiClock]<30)}}
   renderBoard(){
-    if(!this.state)return;if(isHex(this.state)){this.renderHexBoard();return}const s=this.state;this.find('#multi-board').classList.remove('hex-board');const board=s.multi.board,moves=this.selected?multiMoves(s,this.selected):[],last=s.lastEvent;let html='';
+    if(!this.state)return;if(isHex(this.state)){this.renderHexBoard();return}const s=this.state;this.find('#multi-board').classList.remove('hex-board');const board=s.multi.board,moves=this.selected?(this.room.canQueue?multiPlan(s,this.selected):multiMoves(s,this.selected)):[],last=s.lastEvent;let html='';
     for(let row=0;row<14;row++)for(let col=0;col<14;col++){
       let x=col,y=row;for(let i=0;i<this.rotation;i++)[x,y]=[13-y,x];
       if(!validCell(s.mode,x,y)){html+='<span class="multi-void" aria-hidden="true"></span>';continue}
@@ -71,15 +75,17 @@ export class Multiplayer{
     }
     this.find('#multi-board').innerHTML=html;
     applyArenaSkin(this.find('#multi-board'),s.mode,{rotation:this.rotation,hp:s.multi.hp});
+    markPremove(this.find('#multi-board'),this.room,'[data-multi-square]',el=>el.dataset.multiSquare);
   }
   renderHexBoard(){
-    const s=this.state,moves=this.selected?multiMoves(s,this.selected):[],last=s.lastEvent,board=this.find('#multi-board');
+    const s=this.state,moves=this.selected?(this.room.canQueue?multiPlan(s,this.selected):multiMoves(s,this.selected)):[],last=s.lastEvent,board=this.find('#multi-board');
     board.classList.add('hex-board');
     board.innerHTML='<div class="hex-canvas">'+hexCells().map(([q,r])=>{
       const square=q+','+r,piece=s.multi.board[square],[a,b]=hexRotate(q,r,this.rotation),x=50+Math.sqrt(3)*(a+b/2)*3.36,y=50+1.5*b*3.36,legal=moves.includes(square),selected=this.selected===square,recent=last?.type==='move'&&(last.from===square||last.to===square);
       return '<button class="hex-square '+['hex-light','hex-mid','hex-dark'][((q-r)%3+3)%3]+' '+(piece?'seat-'+piece.owner:'')+' '+(legal?'legal':'')+' '+(selected?'selected':'')+' '+(recent?'last':'')+' '+(piece?.type==='k'?'king-square':'')+hexCamp(q,r)+'" style="left:'+x+'%;top:'+y+'%" data-multi-square="'+square+'" aria-label="'+hexLabel(square)+', '+(piece?seatName(s.mode,piece.owner)+' '+PIECE_NAMES[piece.type]:'leer')+(legal?', möglicher Zug':'')+'" aria-pressed="'+selected+'">'+(piece?pieceHTML(piece,s.mode):'')+'<span class="hex-coordinate" aria-hidden="true">'+hexLabel(square)+'</span></button>';
     }).join('')+'</div>';
     applyArenaSkin(board,s.mode,{rotation:this.rotation});
+    markPremove(board,this.room,'[data-multi-square]',el=>el.dataset.multiSquare);
   }
-  choose(square){if(!this.canPlay)return;const piece=this.state.multi.board[square];if(this.selected&&multiMoves(this.state,this.selected).includes(square)){const from=this.selected;this.selected=null;this.renderBoard();this.room.command({type:'move',from,to:square});return}this.selected=piece?.owner===this.state.you&&this.selected!==square?square:null;this.renderBoard()}
+  choose(square){if(!this.canPlay&&!this.room?.canQueue)return;const piece=this.state.multi.board[square],planning=this.room.canQueue;if(this.selected&&(planning?multiPlan(this.state,this.selected):multiMoves(this.state,this.selected)).includes(square)){const from=this.selected;this.selected=null;const a={type:'move',from,to:square};if(planning)this.room.queuePremove(a);else this.room.command(a);this.renderBoard();return}this.selected=piece?.owner===this.state.you&&this.selected!==square?square:null;this.renderBoard()}
 }
