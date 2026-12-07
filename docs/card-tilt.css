@@ -1,0 +1,52 @@
+/* One restrained surface effect for every mode, including dynamically rebuilt lobby cards. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  #home-view .mode-catalog button.tilt-card:not(:disabled),
+  #room-view .room-mode-card.tilt-card:not(:disabled){
+    transform:perspective(850px) translateY(var(--tilt-lift,0px)) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
+    transform-origin:center;
+    transition:transform .38s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .2s;
+  }
+  #home-view .mode-catalog button.tilt-card.tilt-active,
+  #room-view .room-mode-card.tilt-card.tilt-active{
+    z-index:2;
+    will-change:transform;
+    border-color:#8fa89a;
+    box-shadow:0 18px 34px -18px #253c3940,0 5px 12px -7px #253c3926;
+    transition:transform .14s ease-out,box-shadow .3s,border-color .2s;
+  }
+  #home-view .mode-catalog button.tilt-card.chosen,
+  #room-view .room-mode-card.tilt-card.selected{
+    outline:1px solid #789787;
+    outline-offset:0;
+  }
+  #home-view .mode-catalog button.tilt-card::before{display:none}
+  :is(#home-view,#room-view) button.tilt-card::after{
+    content:'';
+    position:absolute;
+    inset:0;
+    z-index:5;
+    border-radius:inherit;
+    pointer-events:none;
+    background:radial-gradient(ellipse at var(--tilt-light-x,50%) var(--tilt-light-y,50%),#ffffff40,transparent 65%),linear-gradient(125deg,#ffffff0a 20%,#ffffff24 45%,transparent 70%);
+    opacity:0;
+    transition:opacity .3s;
+  }
+  :is(#home-view,#room-view) button.tilt-active::after{opacity:1}
+  #home-view .mode-catalog button.tilt-card .mode-thumbnail>img,
+  #room-view .room-mode-card.tilt-card>img{
+    transform:translate(var(--tilt-art-x,0px),var(--tilt-art-y,0px)) scale(1);
+    transition:transform .38s cubic-bezier(.2,.8,.2,1);
+  }
+  #home-view .mode-catalog button.tilt-active .mode-thumbnail>img,
+  #room-view .room-mode-card.tilt-active>img{
+    transform:translate(var(--tilt-art-x,0px),var(--tilt-art-y,0px)) scale(1.045);
+    transition:transform .18s ease-out;
+  }
+  #home-view .mode-catalog button.tilt-card:focus-visible,
+  #room-view .room-mode-card.tilt-card:focus-visible{outline:2px solid #4f735b;outline-offset:4px}
+}
+@media (prefers-reduced-motion:reduce),(hover:none),(pointer:coarse){
+  #home-view .mode-catalog button:is(.mode-card,.multi-mode-card):not(:disabled),
+  #room-view .room-mode-card:not(:disabled){transform:none;transition:border-color .2s,box-shadow .2s}
+  #home-view .mode-catalog button .mode-thumbnail>img{transform:none}
+}

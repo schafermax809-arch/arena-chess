@@ -1,3 +1,4 @@
+import {initCardTilt} from './card-tilt.js';
 import {RoomLobby} from './room-lobby.js?v=three-1';
 import {MatchResults} from './results.js';
 import {ExtraGames} from './extra.js?v=three-1';
@@ -15,6 +16,7 @@ import {isMulti} from './multiplayer-rules.js?v=result-1';
 let multiplayer,extraGames,roomLobby;
 const $=s=>document.querySelector(s);
 const motion=new ArenaMotion();
+initCardTilt();
 let drag=null,suppressDragClick=0;
 let playLocation='online',onlineRoom=null,onlineState=null,onlineRevision=-1,onlineEventId=null;
 const icon=(name)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 16h.01"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',swap:'<path d="M3 8h17l-4-4M21 16H4l4 4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v7l4 2"/>',undo:'<path d="m8 5-5 5 5 5M3 10h10c9 0 9 10 0 10"/>',flip:'<path d="M5 8a8 8 0 0 1 14-2l2 3M21 4v5h-5M19 16a8 8 0 0 1-14 2l-2-3M3 20v-5h5"/>',restart:'<path d="M20 10a8 8 0 1 0-1 8M20 4v6h-6"/>'}[name]||''}</svg>`;
