@@ -56,5 +56,5 @@ export function portalMove(chess,move,portals){
   const king=next.board().flat().find(p=>p?.color===made.color&&p.type==='k');if(next.isAttacked(king.square,made.color==='w'?'b':'w'))return null;
   const parts=next.fen().split(' ');parts[3]='-';return {fen:parts.join(' '),exit,transported:true};
 }
-export function portalMoves(chess,portals){return chess.moves({verbose:true}).flatMap(m=>{const outcome=portalMove(chess,m,portals);return outcome?[{...m,...outcome}]:[]})}
+export function portalMoves(chess,portals){const entries=new Set(portals.flat());return chess.moves({verbose:true}).flatMap(m=>{if(m.piece==='k'||!entries.has(m.to))return [{...m,exit:m.to,transported:false}];const outcome=portalMove(chess,m,portals);return outcome?[{...m,...outcome}]:[]})}
 export function scanSquares(center){const result=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++){const f=center.charCodeAt(0)+x,r=+center[1]+y;if(f>=97&&f<=104&&r>=1&&r<=8)result.push(String.fromCharCode(f)+r)}return result}

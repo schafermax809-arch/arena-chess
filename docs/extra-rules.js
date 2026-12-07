@@ -60,7 +60,7 @@ export function atomicDanger(pieces,color){
   for(const from of Object.keys(pieces).filter(s=>pieces[s].color!==color))for(const to of geometric(pieces,from))if(pieces[to]?.color===color){const[x,y]=xy(to);if(Math.max(Math.abs(x-kx),Math.abs(y-ky))<=1&&Math.max(Math.abs(x-ex),Math.abs(y-ey))>1)return true}
   return false;
 }
-function rawOutcome(pieces,move,mode,ring){
+export function extraOutcome(pieces,move,mode,ring){
   const next=structuredClone(pieces),p=next[move.from],captured=next[move.to],explosion=[];delete next[move.from];next[move.to]=p;
   if(p.type==='p'&&Number(move.to[1])===(p.color==='w'?8-ring:1+ring)){p.type=move.promotion||'q';p.promoted=true}
   if(mode==='atomic'&&captured){const[x,y]=xy(move.to);for(let a=x-1;a<=x+1;a++)for(let b=y-1;b<=y+1;b++){const at=sq(a,b);if(a<0||a>7||b<0||b>7)continue;explosion.push(at);if(at===move.to||next[at]?.type!=='p')delete next[at]}}
@@ -72,7 +72,7 @@ function rawLegal(s,color,now){
     const p=pieces[from];if(p.color!==color||(s.mode==='realtime'&&p.readyAt>now))continue;
     for(const to of geometric(pieces,from,ring))for(const promotion of p.type==='p'&&Number(to[1])===(color==='w'?8-ring:1+ring)?['q','r','b','n']:[null]){
       const m={type:'move',board:'A',from,to,pieceId:p.id,...(promotion?{promotion}: {})};
-      if(s.mode==='atomic'){const out=rawOutcome(pieces,m,s.mode,ring).pieces;if(!kingSquare(out,color)||atomicDanger(out,color))continue}
+      if(s.mode==='atomic'){const out=extraOutcome(pieces,m,s.mode,ring).pieces;if(!kingSquare(out,color)||atomicDanger(out,color))continue}
       result.push(m);
     }
   }
@@ -107,7 +107,7 @@ export function applyExtra(s,seat,action,id,now){
   const b=s.extra.boards[info.board];let capture=null,event={id,type:move.type,board:info.board,from:move.from,to:move.to,color:seat};
   if(b.pieces){
     if(s.mode==='realtime'&&action.pieceId!==b.pieces[move.from].id)fail('Diese Figur steht nicht mehr auf dem gewählten Feld.');
-    const out=rawOutcome(b.pieces,move,s.mode,s.extra.ring);b.pieces=out.pieces;capture=out.captured;if(event.type==='move'&&b.pieces[move.to])b.pieces[move.to].readyAt=now+3000;
+    const out=extraOutcome(b.pieces,move,s.mode,s.extra.ring);b.pieces=out.pieces;capture=out.captured;if(event.type==='move'&&b.pieces[move.to])b.pieces[move.to].readyAt=now+3000;
     event.explosion=out.explosion;b.turn=other(info.color);
   }else{
     const c=restore(b);

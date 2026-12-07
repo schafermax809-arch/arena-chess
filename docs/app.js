@@ -1,5 +1,5 @@
 import {initCardTilt} from './card-tilt.js';
-import {RoomLobby} from './room-lobby.js?v=three-1';
+import {RoomLobby} from './room-lobby.js?v=bots-1';
 import {MatchResults} from './results.js';
 import {ExtraGames} from './extra.js?v=three-1';
 import {materialState,materialHTML,standardPlan,renderRematch,renderPremove,markPremove} from './match-tools.js?v=three-1';
@@ -223,7 +223,7 @@ function renderOnlinePanel(){
   const panel=$('#online-panel');if(!onlineRoom||!onlineState){panel.hidden=true;return}
   panel.hidden=false;const s=onlineState,other=s.you==='w'?'b':'w',waiting=s.phase==='waiting',drafting=preparingDraft();
   panel.className='online-panel'+(!onlineRoom.connected?' offline':'')+(waiting?' waiting':'');
-  const connection=!onlineRoom.connected?'Verbindung unterbrochen. Wir verbinden dich erneut.':onlineRoom.busy?'Dein Zug wird bestätigt …':waiting?'Raum geöffnet. Dein Gegenüber kann beitreten.':s.presence[other]?'Beide Spieler sind verbunden.':'Dein Gegenüber ist gerade nicht verbunden. Die Uhr läuft weiter.';
+  const connection=!onlineRoom.connected?'Verbindung unterbrochen. Wir verbinden dich erneut.':onlineRoom.busy?'Dein Zug wird bestätigt …':waiting?'Raum geöffnet. Dein Gegenüber kann beitreten.':s.bots?.[other]?(s.phase==='playing'&&s.turn===other?'Der Bot denkt nach.':'Dein Bot ist bereit.'):s.presence[other]?'Beide Spieler sind verbunden.':'Dein Gegenüber ist gerade nicht verbunden. Die Uhr läuft weiter.';
   const renderKey=JSON.stringify([s.room,s.phase,s.you,s.players[other],connection,s.draft?.ready]);
   if(panel.dataset.renderKey!==renderKey){panel.dataset.renderKey=renderKey;
   panel.innerHTML=`<div><div class="room-title-row"><strong>${drafting?(s.draft.own?'Deine Armee ist bereit':'Wähle deine Armee'):waiting?'Warte auf deinen Freund':s.phase==='finished'?'Partie beendet':'Gemeinsam am Brett'}</strong><span class="room-code">${s.room}</span></div><p>${drafting?'Die Uhr startet, sobald beide Armeen bestätigt sind.':waiting?'Die Partie beginnt, sobald dein Freund über den Link beitritt.':`Du spielst ${s.you==='w'?'Weiß':'Schwarz'} · ${escapeText(s.players[other]||'Dein Gegenüber')}`}</p><div class="connection-line" role="status">${connection}</div></div><div class="room-buttons"><button class="subtle-button" id="copy-room">Link kopieren</button>${s.phase==='playing'?'<button class="resign-button" id="online-resign">Aufgeben</button>':''}</div>`;
