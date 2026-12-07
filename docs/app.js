@@ -1,14 +1,14 @@
 import {initCardTilt} from './card-tilt.js';
 import {RoomLobby} from './room-lobby.js?v=bots-1';
 import {MatchResults} from './results.js';
-import {ExtraGames} from './extra.js?v=three-1';
+import {ExtraGames} from './extra.js?v=atomic-1';
 import {materialState,materialHTML,standardPlan,renderRematch,renderPremove,markPremove} from './match-tools.js?v=three-1';
 import {isExtra} from './extra-rules.js?v=result-1';
 import {initHomeScreen,updateHomeScreen} from './home-screen.js?v=result-1';
 import {Chess,MODES,NAMES,COLORS,swapPosition,draftFen,visibleSquares,pieceSVG,PORTAL_LAYOUTS,powerPosition,portalMoves,scanSquares} from './game.js?v=result-1';
 import {POWERS,freshPowers,readyPower,spendPower,rechargePower} from './abilities.js';
 import {FogBoard,powerControls,draftControls} from './duel-views.js';
-import {ArenaMotion} from './motion.js';
+import {ArenaMotion} from './motion.js?v=atomic-1';
 import {OnlineRoom,ONLINE_MODES,createRoom,joinRoom,roomRequest,savedSeat,lastSeat} from './online.js?v=three-1';
 import {Multiplayer} from './multiplayer.js?v=three-1';
 import {applyArenaSkin} from './arena-skins.js';
@@ -274,6 +274,6 @@ $('#join-code-form').onsubmit=event=>{event.preventDefault();openInvitation(new 
 $('#online-resume').onclick=()=>{const seat=lastSeat();if(seat)openInvitation(seat.room)};
 roomLobby=new RoomLobby({openModal,closeModal,notify,onHome:showHome,onRoomState:activateOnline,onBeforeActivate:()=>{extraGames?.stop();multiplayer?.stop();duelResults.reset();detachOnline();cancelDrag();motion.cancel();hasGame=false},onEnter:()=>{inGame=false;$('#home-view').hidden=true;$('#game-view').hidden=true;document.body.classList.remove('in-menu');$('#nav-home').removeAttribute('aria-current')}});
 multiplayer=new Multiplayer({openModal,closeModal,notify,onHome:showHome,onRoomState:activateOnline,onLobby:(seat,state)=>roomLobby.activate(seat,state),onBeforeActivate:()=>{extraGames?.stop();duelResults.reset();detachOnline();cancelDrag();motion.cancel();hasGame=false},onEnter:()=>{inGame=false;$('#home-view').hidden=true;$('#game-view').hidden=true;document.body.classList.remove('in-menu');$('#nav-home').removeAttribute('aria-current')}});
-extraGames=new ExtraGames({openModal,closeModal,notify,onHome:showHome,onRoomState:activateOnline,onLobby:(seat,state)=>roomLobby.activate(seat,state),onBeforeActivate:()=>{multiplayer?.stop();duelResults.reset();detachOnline();cancelDrag();motion.cancel();hasGame=false},onEnter:()=>{inGame=false;$('#home-view').hidden=true;$('#game-view').hidden=true;document.body.classList.remove('in-menu');$('#nav-home').removeAttribute('aria-current')}});
+extraGames=new ExtraGames({openModal,closeModal,notify,onHome:showHome,onExplosion:()=>motion.sound('atomic'),onRoomState:activateOnline,onLobby:(seat,state)=>roomLobby.activate(seat,state),onBeforeActivate:()=>{multiplayer?.stop();duelResults.reset();detachOnline();cancelDrag();motion.cancel();hasGame=false},onEnter:()=>{inGame=false;$('#home-view').hidden=true;$('#game-view').hidden=true;document.body.classList.remove('in-menu');$('#nav-home').removeAttribute('aria-current')}});
 initHomeScreen(selectedMode=>{lobbyMode=selectedMode;renderLobby()});
 render();showHome();renderPlayLocation();resumeInvitation();
