@@ -5,6 +5,7 @@ import {isThreeBoard,threeGeometry,threeStep} from '../../docs/three-rules.js';
 import {isHex,hexRotate} from '../../docs/hex-rules.js';
 import {readyPower} from '../../docs/abilities.js';
 import {BOT_LEVELS} from '../../docs/bot-config.js';
+import {openingScore,multiOpeningScore} from './bot-opening.js';
 
 const value={p:100,n:320,b:330,r:500,q:900,k:20000},other=c=>c==='w'?'b':'w';
 const coords=at=>[at.charCodeAt(0)-97,Number(at[1])-1],square=(x,y)=>String.fromCharCode(97+x)+(y+1);
@@ -26,7 +27,7 @@ function maps(board,color){const own=new Set(),enemy=new Set();for(const at of O
 function position(at,type,color,mode){const[x,y]=coords(at),center=7-Math.abs(x-3.5)-Math.abs(y-3.5),progress=color==='w'?y:7-y;return center*(type==='k'?(mode==='hill'?14:-3):type==='n'?6:3)+(type==='p'?progress*5:0)}
 function choose(scored,level,random){
   scored.sort((a,b)=>b.score-a.score);if(!scored.length)return null;
-  if(level==='easy'){const pool=random()<.6?scored:scored.slice(0,Math.min(5,scored.length));return pool[Math.min(pool.length-1,Math.floor(random()*pool.length))].action}
+  if(level==='easy'){const pool=scored.slice(0,Math.min(random()<.22?14:5,scored.length));return pool[Math.min(pool.length-1,Math.floor(random()*pool.length))].action}
   const slack=level==='hard'?2:14,pool=scored.filter(c=>c.score>=scored[0].score-slack);return pool[Math.min(pool.length-1,Math.floor(random()*pool.length))].action;
 }
 
@@ -44,7 +45,7 @@ function multiBot(s,seat,level,random){
   const board=s.multi.board,danger=multiAttacks(s,seat),scored=[];
   for(const[from,p]of Object.entries(board))if(p.owner===seat)for(const to of multiMoves(s,from)){
     const target=board[to],center=isThreeBoard(s)?(()=>{const[x,y]=centers.get(to);return 8-Math.hypot(x-500,y-485)/55})():isHex(s)?7-Math.max(...to.split(',').map(Number).map(Math.abs)):13-to.split(',').map(Number).reduce((n,x)=>n+Math.abs(x-6.5),0);
-    let score=(target?value[target.type]:0)*(target?.type==='k'?3:1)+center*(p.type==='k'?-2:4);
+    let score=(target?value[target.type]:0)*(target?.type==='k'?3:1)+center*(p.type==='k'?-2:4)+multiOpeningScore(s,seat,from,to);
     if(level!=='easy'){if(danger.has(to))score-=value[p.type]*.95;if(danger.has(from))score+=value[p.type]*.35}
     if(s.lastEvent?.color===seat&&s.lastEvent.from===to)score-=25;
     scored.push({action:{type:'move',from,to},score});
@@ -62,11 +63,13 @@ function evaluate(s,seat,action,board,after,color,level){
   let score=target?.color!==color&&target?value[target.type]:0;
   if(action.promotion)score+=value[action.promotion]-value.p;
   if(s.mode==='atomic'){
-    score=0;for(const[at,q]of Object.entries(board))if(!after[at])score+=(q.color===color?-1:1)*value[q.type];
+    const material=pieces=>Object.values(pieces).reduce((total,q)=>total+(q.color===color?1:-1)*value[q.type],0);
+    score=material(after)-material(board);
     if(!Object.values(after).some(q=>q.type==='k'&&q.color!==color))score+=100000;
   }
   score+=position(dest,p.type,color,s.mode)-(action.from?position(action.from,p.type,color,s.mode):0);
   score+=position(dest,p.type,color,s.mode)*.6;
+  score+=openingScore(s,seat,action,board,color);
   if(s.plies<12){if(p.type==='p'&&'de'.includes(dest[0]))score+=12;if(['b','n'].includes(p.type)&&action.from?.[1]===(color==='w'?'1':'8'))score+=8;if(p.type==='k'&&action.from&&Math.abs(coords(action.from)[0]-coords(dest)[0])===2)score+=35}
   if(action.type==='drop')score+=15;
   if(level==='easy')return score;

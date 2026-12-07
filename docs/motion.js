@@ -19,6 +19,12 @@ export class ArenaMotion {
     try{
       this.audio??=new (window.AudioContext||window.webkitAudioContext)();this.audio.resume();
       const start=this.audio.currentTime;
+      if(kind==='atomic'){
+        const length=Math.floor(this.audio.sampleRate*.45),buffer=this.audio.createBuffer(1,length,this.audio.sampleRate),data=buffer.getChannelData(0);
+        for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+        const noise=this.audio.createBufferSource(),filter=this.audio.createBiquadFilter(),noiseGain=this.audio.createGain();noise.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(1900,start);filter.frequency.exponentialRampToValueAtTime(160,start+.4);noiseGain.gain.setValueAtTime(.085,start);noiseGain.gain.exponentialRampToValueAtTime(.0001,start+.44);noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(this.audio.destination);noise.start(start);noise.stop(start+.45);
+        const bass=this.audio.createOscillator(),bassGain=this.audio.createGain();bass.type='triangle';bass.frequency.setValueAtTime(105,start);bass.frequency.exponentialRampToValueAtTime(30,start+.32);bassGain.gain.setValueAtTime(.07,start);bassGain.gain.exponentialRampToValueAtTime(.0001,start+.4);bass.connect(bassGain);bassGain.connect(this.audio.destination);bass.start(start);bass.stop(start+.42);return;
+      }
       (tones[kind]||tones.move).forEach((frequency,i)=>{const osc=this.audio.createOscillator(),gain=this.audio.createGain();osc.type=kind==='capture'?'triangle':'sine';osc.frequency.setValueAtTime(frequency,start+i*.055);osc.frequency.exponentialRampToValueAtTime(frequency*.8,start+i*.055+.12);gain.gain.setValueAtTime(.0001,start+i*.055);gain.gain.exponentialRampToValueAtTime(.045,start+i*.055+.008);gain.gain.exponentialRampToValueAtTime(.0001,start+i*.055+.17);osc.connect(gain);gain.connect(this.audio.destination);osc.start(start+i*.055);osc.stop(start+i*.055+.19)});
     }catch{this.soundEnabled=false;this.updateSoundButton()}
   }

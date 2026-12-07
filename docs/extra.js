@@ -1,4 +1,4 @@
-import {AtomicEffects} from './atomic-fx.js';
+import {AtomicEffects} from './atomic-fx.js?v=atomic-2';
 import {MatchResults} from './results.js';
 import {EXTRA_MODES,extraSeats,extraSeat,extraSeatLabel,partnerSeat,extraPieces,extraLegal,insideRing,ringOf,centerSquares} from './extra-rules.js?v=result-1';
 import {OnlineRoom,createRoom,joinRoom,lastSeat} from './online.js?v=three-1';

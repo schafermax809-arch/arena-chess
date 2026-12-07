@@ -235,7 +235,7 @@ export async function handleArena(request,env,{now=Date.now()}={}){
     if(origin&&!ORIGINS.has(origin))fail(403,'Diese Herkunft ist nicht freigegeben.');
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
     const path=new URL(request.url).pathname.replace(/^\/api/,'');
-    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:7,modes:[...MODES],bots:Object.keys(BOT_LEVELS),ok:true});
+    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:8,modes:[...MODES],bots:Object.keys(BOT_LEVELS),botVersion:2,ok:true});
     const db=env.DB;if(!db)fail(503,'Der Spielserver wird gerade vorbereitet. Bitte versuche es gleich erneut.');
     if(path==='/rooms'&&request.method==='POST'){
       const body=await readBody(request),token=validToken(body.token),hostHash=await hash(token);
@@ -261,11 +261,11 @@ export async function handleArena(request,env,{now=Date.now()}={}){
         if(!expired){syncBotTimers(s,now);const bot=activeBotSeats(s).sort((a,b)=>s.botTimers[a]-s.botTimers[b]).find(id=>s.botTimers[id]<=now);
           if(bot){
             // Separate evaluation and application so each request has a bounded CPU workload.
-            if(s.botPlan?.seat===bot){
+            if(s.botPlan?.seat===bot&&s.botPlan.version===2){
               try{const event=crypto.randomUUID(),action=s.botPlan.action;if(s.extra)applyExtra(s,bot,action,event,now);else if(s.multi)applyMulti(s,bot,action,event,now);else applyAction(s,bot,action,event,now);delete s.botTimers[bot]}
               catch(error){if(![400,409].includes(error.status))throw error}
               delete s.botPlan;changed=true;
-            }else {const action=chooseBotAction(s,bot,now);if(action){s.botPlan={seat:bot,action};changed=true}}
+            }else {const action=chooseBotAction(s,bot,now);if(action){s.botPlan={seat:bot,action,version:2};changed=true}}
           }
         }
         if(!changed)return respond(publicState(row,seat,now));

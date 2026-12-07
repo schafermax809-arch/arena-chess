@@ -3,15 +3,19 @@
 .atomic-fx-layer>*{position:absolute;pointer-events:none;transform-origin:center}
 .atomic-piece-ghost,.atomic-piece-shard{object-fit:contain;filter:drop-shadow(0 2px 2px #3a241e35)}
 .atomic-piece-ghost{z-index:1}.atomic-piece-shard{z-index:4}
-.atomic-core{z-index:3;border-radius:50%;background:radial-gradient(circle,#fffbe9 0 7%,#ffe8a8dc 15%,#f7b35c9c 30%,#cb66334d 48%,transparent 68%)}
-.atomic-wave{z-index:5;border:1.5px solid #fff4d8;border-radius:50%;box-shadow:0 0 4px #f4bc6b9c,inset 0 0 5px #f8d2a15c;background:radial-gradient(circle,transparent 58%,#e8a7591c 70%,transparent 73%)}
+.atomic-core{z-index:3;border-radius:50%;background:radial-gradient(circle,#ffffed 0 10%,#ffe4a3f2 20%,#ffa443b8 38%,#e5682b5c 55%,transparent 71%)}
+.atomic-fire{z-index:3;border-radius:47% 60% 44% 58%;background:radial-gradient(ellipse at 42% 60%,#fff5b9 0 9%,#ffc259e8 25%,#ee7a29b3 45%,#91361d38 63%,transparent 72%)}
+.atomic-scorch{z-index:0;border-radius:50%;background:radial-gradient(circle,#3c251a8c,transparent 65%)}
+.atomic-fracture{z-index:1;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23543629' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath d='M80 80 66 64 68 48 52 30M80 80 93 66 112 69 132 48M80 80 105 85 115 102 145 109M80 80 69 100 76 117 64 142M80 80 54 88 39 78 17 89M80 80 83 48 96 33 91 15M66 64 47 61 39 44M105 85 123 82 140 87M69 100 50 110 46 128'/%3E%3C/g%3E%3C/svg%3E")}
+.atomic-illumination{z-index:2}
+.atomic-wave{z-index:5;border:2px solid #fff4d8;border-radius:50%;box-shadow:0 0 7px #f4bc6bcc,inset 0 0 8px #f8d2a180;background:radial-gradient(circle,transparent 58%,#e8a75926 70%,transparent 74%)}
 .atomic-flare{z-index:5;background:radial-gradient(ellipse,#fff9df 0,#f6c880a1 22%,#df925542 48%,transparent 72%);border-radius:50%}
 .atomic-spark{z-index:6;border-radius:2px;background:#fff0c1;box-shadow:0 0 5px #ef9b45}
 .atomic-spark:nth-child(3n){background:#d18749;box-shadow:0 0 3px #d1874977}
 .atomic-spark.atomic-ember{border-radius:50%;background:#c7773c;box-shadow:0 0 6px #ebae6488}
-.atomic-smoke{z-index:2;border-radius:50%;background:radial-gradient(ellipse,#70534280,#9a79644d 30%,transparent 68%);filter:blur(4px)}
-#extra-view[data-mode=atomic] .extra-square.atomic-hit{animation:atomic-heat 1.3s ease-out both;animation-delay:.17s}
-#extra-view[data-mode=atomic] .extra-square.atomic-survivor>img{animation:atomic-survive .42s ease-out .17s}
+.atomic-smoke{z-index:4;border-radius:50%;background:radial-gradient(ellipse,#49342599,#87614970 32%,transparent 68%);filter:blur(5px)}
+#extra-view[data-mode=atomic] .extra-square.atomic-hit{animation:atomic-heat 1.8s ease-out both;animation-delay:.14s}
+#extra-view[data-mode=atomic] .extra-square.atomic-survivor>img{animation:atomic-survive .42s ease-out .14s}
 @keyframes atomic-heat{0%{box-shadow:inset 0 0 0 1px #e8a05622}15%{box-shadow:inset 0 0 17px #e0a257ad,inset 0 0 0 1px #ffe2af9c}100%{box-shadow:inset 0 0 0 1px transparent}}
 @keyframes atomic-survive{35%{transform:translateY(-2px);filter:drop-shadow(0 0 5px #ffe6af)}100%{transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){#extra-view[data-mode=atomic] .extra-square.atomic-hit{animation:none;box-shadow:inset 0 0 0 2px #bc824a}#extra-view[data-mode=atomic] .extra-square.atomic-survivor>img{animation:none}.atomic-fx-layer{display:none}}
