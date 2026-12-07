@@ -60,6 +60,8 @@ Die sechs zusätzlichen Varianten verwenden `docs/extra-rules.js` und eigene Spi
 
 ## Datenbank
 
+Neue Three-Player-Räume senden `geometry: "three-v1"` und optional `boardLayout: "hexagon"` oder `"compact"`. Vorschläge für diesen Modus enthalten `boardLayout`; alle Teilnehmer stimmen damit auch über die Standardansicht ab. Die beiden Formen teilen dieselbe 96-Felder-Topologie und serverseitige Zugprüfung in `docs/three-rules.js`. Ein persönlicher Ansichtswechsel benötigt keine Serveraktion. Rematches erhalten Geometrie und Raumansicht. Alte Clients ohne diese Felder und bestehende Hexfeld-Partien bleiben kompatibel. `node backend/tests/three-board.mjs` prüft Symmetrie, Bereichsübergänge, Bauern, Premoves, Abstimmungen und Rematches.
+
 Das Schema liegt in `db/schema.ts`, die generierte Migration in `drizzle/`. Migrationen werden vor der Veröffentlichung angewendet. Tabellen werden nicht beim Bearbeiten eines Spielzugs angelegt.
 
 ## Datenschutz und Grenzen

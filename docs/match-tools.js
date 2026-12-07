@@ -1,5 +1,6 @@
 import {Chess} from './vendor/chess.js';
-import {multiMoves,validCell,label as crossLabel} from './multiplayer-rules.js?v=hex-1';
+import {multiMoves,validCell,multiLabel} from './multiplayer-rules.js?v=three-1';
+import {isThreeBoard,threePlan} from './three-rules.js';
 import {hexRotate,validHex,isHex,hexLabel} from './hex-rules.js';
 import {extraSeats,extraSeat,extraPieces,insideRing} from './extra-rules.js';
 import {extraLegal} from './extra-rules.js';
@@ -51,6 +52,7 @@ export function standardPlan(from,piece){
   return [...new Set(out)];
 }
 export function multiPlan(s,from){
+  if(isThreeBoard(s))return threePlan(s,from);
   const p=s.multi.board[from];if(!p)return [];const copy={...s,multi:{...s.multi,board:{[from]:p}}},out=multiMoves(copy,from);
   if(p.type==='p'){
     const[x,y]=from.split(',').map(Number);
@@ -73,7 +75,7 @@ export function renderRematch(container,state,room){
 }
 export function renderPremove(container,room,onCancel){
   if(!container)return;const q=room?.premove;container.hidden=!q;if(!q)return;
-  const square=at=>room.state?.multi?(isHex(room.state)?hexLabel(at):crossLabel(at)):at;
+  const square=at=>room.state?.multi?multiLabel(room.state,at):at;
   const text=q.action.type==='drop'?`${{p:'Bauer',n:'Springer',b:'Läufer',r:'Turm',q:'Dame'}[q.action.piece]} auf ${q.action.to}`:`${square(q.action.from)} → ${square(q.action.to)}`;
   container.innerHTML=`<span>Premove <strong>${esc(text)}</strong></span><button type="button" class="text-button" aria-label="Premove abbrechen">Abbrechen</button>`;container.querySelector('button').onclick=onCancel;
 }

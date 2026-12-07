@@ -1,5 +1,5 @@
 import {modeName} from './mode-names.js';
-import {renderRematch} from './match-tools.js';
+import {renderRematch} from './match-tools.js?v=three-1';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function matchOutcome(s){
   if(!s)return null;

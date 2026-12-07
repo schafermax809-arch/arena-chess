@@ -1,5 +1,6 @@
 import {MODE_NAMES} from './mode-names.js';
 import {hexArmy,hexMoves,hexForward,validHex,hexLabel,isHex} from './hex-rules.js';
+import {isThreeBoard,threeArmy,threeMoves,threeMovedPiece,threeLabel} from './three-rules.js';
 export {isHex} from './hex-rules.js';
 export const SEATS=['p0','p1','p2','p3'];
 export const SEAT_NAMES={p0:'Rot',p1:'Blau',p2:'Gold',p3:'Grün'};
@@ -17,6 +18,7 @@ export const friendly=(mode,a,b)=>a===b||(mode==='teams'&&(+a[1]%2)===(+b[1]%2))
 export function validCell(mode,x,y){return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<14&&y<14&&((x>=3&&x<=10)||(y>=3&&y<=10))&&!(mode==='three'&&x>10)}
 export const cell=(x,y)=>`${x},${y}`;
 export const label=square=>{const [x,y]=square.split(',').map(Number);return `${String.fromCharCode(97+x)}${14-y}`};
+export const multiLabel=(state,square)=>isThreeBoard(state)?threeLabel(square):isHex(state)?hexLabel(square):label(square);
 function parse(square){if(typeof square!=='string'||!/^\d{1,2},\d{1,2}$/.test(square))return null;const p=square.split(',').map(Number);return cell(...p)===square?p:null}
 function position(seat,i,r){return seat===0?[3+i,13-r]:seat===1?[r,3+i]:seat===2?[10-i,r]:[13-r,10-i]}
 const FORWARD=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -25,9 +27,11 @@ export function initialMulti(mode,duration,name,geometry='hex-v1'){
   const ids=seatIds(mode),board={};
   ids.forEach((owner,seat)=>{const lineup=['r','n','b','q','k','b','n','r'];if(mode==='juggernaut'&&seat===0)lineup[5]='q';lineup.forEach((type,i)=>{board[cell(...position(seat,i,0))]={owner,type};board[cell(...position(seat,i,1))]={owner,type:'p'}})});
   if(mode==='three'&&geometry==='hex-v1'){for(const key of Object.keys(board))delete board[key];Object.assign(board,hexArmy())}
-  return {mode,duration,phase:'waiting',players:Object.fromEntries(ids.map((id,i)=>[id,i===0?name:null])),clocks:Object.fromEntries(ids.map(id=>[id,duration*(mode==='juggernaut'&&id==='p0'?3:1)])),turn:'p0',turnStartedAt:null,plies:0,actions:[],ended:null,winner:null,lastEvent:null,receipts:[],seatHashes:{},multi:{board,...(mode==='three'&&geometry==='hex-v1'?{geometry:'hex-v1'}:{}),alive:Object.fromEntries(ids.map(id=>[id,true])),hp:mode==='juggernaut'?3:1,order:mode==='juggernaut'?['p0','p1','p0','p2','p0','p3']:ids,cursor:0}};
+  if(mode==='three'&&geometry==='three-v1'){for(const key of Object.keys(board))delete board[key];Object.assign(board,threeArmy())}
+  return {mode,duration,phase:'waiting',players:Object.fromEntries(ids.map((id,i)=>[id,i===0?name:null])),clocks:Object.fromEntries(ids.map(id=>[id,duration*(mode==='juggernaut'&&id==='p0'?3:1)])),turn:'p0',turnStartedAt:null,plies:0,actions:[],ended:null,winner:null,lastEvent:null,receipts:[],seatHashes:{},multi:{board,...(mode==='three'&&['hex-v1','three-v1'].includes(geometry)?{geometry,...(geometry==='three-v1'?{layout:'hexagon'}:{})}:{}),alive:Object.fromEntries(ids.map(id=>[id,true])),hp:mode==='juggernaut'?3:1,order:mode==='juggernaut'?['p0','p1','p0','p2','p0','p3']:ids,cursor:0}};
 }
 export function multiMoves(state,from){
+  if(isThreeBoard(state))return threeMoves(state,from);
   if(isHex(state))return hexMoves(state,from,friendly);
   const pos=parse(from),piece=state.multi.board[from];if(!pos||!piece||!state.multi.alive[piece.owner])return [];
   const [x,y]=pos,result=[],board=state.multi.board;
@@ -74,10 +78,10 @@ export function applyMulti(s,seat,action,id,now){
   const target=s.multi.board[action.to],shield=s.mode==='juggernaut'&&target?.owner==='p0'&&target.type==='k'&&s.multi.hp>1;
   if(shield){s.multi.hp--;s.actions.push({special:`${s.players[seat]} trifft den Boss. Noch ${s.multi.hp} Königstreffer.`})}
   else{
-    delete s.multi.board[action.from];s.multi.board[action.to]={...piece};
+    const moved=isThreeBoard(s)?threeMovedPiece(s,action.from,action.to):{...piece};delete s.multi.board[action.from];s.multi.board[action.to]=moved;
     if(target?.type==='k')eliminate(s,target.owner,'König geschlagen');
-    if(piece.type==='p'){const [x,y]=action.to.split(',').map(Number),[dx,dy]=isHex(s)?hexForward(seat):FORWARD[+seat[1]],valid=isHex(s)?validHex(x+dx,y+dy):validCell(s.mode,x+dx,y+dy);if(!valid)s.multi.board[action.to].type='q'}
-    s.actions.push({number:s.plies+1,color:seat,san:`${isHex(s)?hexLabel(action.from):label(action.from)} ${target?'×':'–'} ${isHex(s)?hexLabel(action.to):label(action.to)}`});
+    if(piece.type==='p'&&!isThreeBoard(s)){const [x,y]=action.to.split(',').map(Number),[dx,dy]=isHex(s)?hexForward(seat):FORWARD[+seat[1]],valid=isHex(s)?validHex(x+dx,y+dy):validCell(s.mode,x+dx,y+dy);if(!valid)s.multi.board[action.to].type='q'}
+    s.actions.push({number:s.plies+1,color:seat,san:`${multiLabel(s,action.from)} ${target?'×':'–'} ${multiLabel(s,action.to)}`});
   }
   s.plies++;s.lastEvent={id,type:shield?'shield':'move',from:action.from,to:action.to,color:seat,capture:!!target};
   if(!winner(s))nextTurn(s);s.turnStartedAt=now;
