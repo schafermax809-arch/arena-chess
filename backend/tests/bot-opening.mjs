@@ -24,4 +24,4 @@ for(const level of ['easy','medium','hard'])for(const mode of modes){
   }
   console.log('PASS opening',level,mode,Object.entries(history).map(([id,moves])=>id+': '+moves.slice(0,6).map(m=>m.type.toUpperCase()+m.from+'-'+m.to).join(' ')).join(' | '));
 }
-console.log('PASS: all 15 modes at all three levels develop officers during opening play; stronger duel bots develop multiple pieces.');
+console.log('PASS: all 27 modes at all three levels develop officers during opening play; stronger duel bots develop multiple pieces.');

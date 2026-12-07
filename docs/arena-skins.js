@@ -1,3 +1,4 @@
+import {teamMode,sharedMode,isParty} from './party-modes.js';
 import {hexRotate} from './hex-rules.js';
 const cross='M211-3H789V211H1003V789H789V1003H211V789H-3V211H211Z';
 const rect='<rect x="-9" y="-9" width="1018" height="1018" rx="8"/>';
@@ -25,13 +26,13 @@ export function applyArenaSkin(board,mode,{rotation=0,hp=3,energy=3}={}){
   const duel=board.id==='board',parent=duel?board.parentElement:board;
   let decoration=parent.querySelector(':scope > .arena-decoration');
   if(!decoration){decoration=document.createElement('div');decoration.className='arena-decoration';decoration.setAttribute('aria-hidden','true');parent.append(decoration)}
-  const hex=board.classList.contains('hex-board'),artMode=mode==='three'&&!hex?'four':mode;
+  const hex=board.classList.contains('hex-board'),artMode=isParty(mode)?sharedMode(mode)?'powers':teamMode(mode)?'teams':'four':mode==='three'&&!hex?'four':mode;
   const key=`${artMode}:${rotation}`;if(decoration.dataset.key!==key){decoration.dataset.key=key;const angle=hex?rotation*120:-rotation*90;decoration.innerHTML=`<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><g transform="rotate(${duel?0:angle} 500 500)">${(art[artMode]||art.classic)()}</g></svg>`}
   decoration.dataset.bossHp=String(hp);
   decoration.dataset.energy=String(energy);
 }
 export function arenaCamp(mode,x,y){
   const owner=y>=11?0:x<=2?1:y<=2?2:x>=11?3:null;if(owner===null)return '';
-  const color=mode==='teams'?(owner%2===0?'red':'blue'):mode==='juggernaut'?(owner===0?'red':'blue'):['red','blue','gold','green'][owner];return ` arena-camp arena-camp-${color}`;
+  const color=teamMode(mode)?(owner%2===0?'red':'blue'):mode==='juggernaut'?(owner===0?'red':'blue'):['red','blue','gold','green'][owner];return ` arena-camp arena-camp-${color}`;
 }
 export function hexCamp(q,r){for(let seat=0;seat<3;seat++){const [a,b]=hexRotate(q,r,3-seat);if(b>=5&&a>=-7&&a<=1)return ` arena-camp arena-camp-${['red','blue','gold'][seat]}`}return ''}

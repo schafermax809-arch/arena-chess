@@ -1,3 +1,4 @@
+import {teamMode} from '../../docs/party-modes.js';
 import assert from 'node:assert/strict';
 import {handleArena} from '../lib/arena.js';
 import {testDatabase} from '../lib/local-db.mjs';
@@ -27,6 +28,6 @@ const round=state.round;await configure('atomic');await cmd(0,{type:'ready'},409
 const proposal=await cmd(0,{type:'propose-mode',mode:'hill',duration:300});state=proposal;await cmd(1,{type:'vote-mode',proposalId:crypto.randomUUID(),approve:true},409);const id=state.roomVote.id;state=await cmd(1,{type:'vote-mode',proposalId:id,approve:true});assert.equal(state.mode,'hill');
 // Names and outcome mapping are shared by all presentation surfaces.
 assert.equal(MODE_NAMES.fog,'Fog of War');assert.equal(MODE_NAMES.tandem,'Bughouse');
-for(const mode of Object.keys(MODE_NAMES)){const players=Object.fromEntries(Array.from({length:modeSize(mode)},(_,i)=>[modeSize(mode)===2&&!['atomic','hill','shrinking','realtime','missions'].includes(mode)?['w','b'][i]:'p'+i,'P'+i]));const winner=mode==='teams'?'team0':mode==='juggernaut'?'raiders':mode==='tandem'?'red':Object.keys(players)[0];const s={mode,phase:'finished',players,winner,ended:'Ergebnis'};for(const you of Object.keys(players)){const o=matchOutcome({...s,you});assert.equal(o.kind,o.winners.includes(you)?'victory':'defeat')}assert.equal(matchOutcome({...s,winner:null,you:Object.keys(players)[0]}).kind,'draw')}
+for(const mode of Object.keys(MODE_NAMES)){const players=Object.fromEntries(Array.from({length:modeSize(mode)},(_,i)=>[modeSize(mode)===2&&!['atomic','hill','shrinking','realtime','missions'].includes(mode)?['w','b'][i]:'p'+i,'P'+i]));const winner=teamMode(mode)?'team0':mode==='juggernaut'?'raiders':mode==='tandem'?'red':Object.keys(players)[0];const s={mode,phase:'finished',players,winner,ended:'Ergebnis'};for(const you of Object.keys(players)){const o=matchOutcome({...s,you});assert.equal(o.kind,o.winners.includes(you)?'victory':'defeat')}assert.equal(matchOutcome({...s,winner:null,you:Object.keys(players)[0]}).kind,'draw')}
 assert.equal(matchOutcome({mode:'four',phase:'playing',you:'p1',multi:{alive:{p1:false}}}).kind,'eliminated');assert.equal(matchOutcome({mode:'classic',phase:'finished',winner:'b',players:{w:'A',b:'B'},ended:'Matt'}).title,'B gewinnt');
-DB.close();console.log('PASS: shared lobby, all 15 mode transitions, unanimous votes/rejection/stale protection, simultaneous ready/start, draft/clocks, room growth, leaving/reusing links, credential privacy and win/loss/draw/team outcomes.');
+DB.close();console.log('PASS: shared lobby, mode transitions, unanimous votes/rejection/stale protection, simultaneous ready/start, draft/clocks, room growth, leaving/reusing links, credential privacy and win/loss/draw/team outcomes.');

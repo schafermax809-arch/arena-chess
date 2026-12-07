@@ -1,3 +1,4 @@
+import {isParty} from '../../docs/party-modes.js';
 import assert from 'node:assert/strict';
 import {handleArena} from '../lib/arena.js';
 import {testDatabase} from '../lib/local-db.mjs';
@@ -6,7 +7,7 @@ const db=testDatabase(),env={DB:db},origin='https://schafermax809-arch.github.io
 const token=()=>Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex');
 async function call(path,{body,seat,expected=200}={}){const response=await handleArena(new Request('https://arena.example/api'+path,{method:body?'POST':'GET',headers:{Origin:origin,...(body?{'Content-Type':'application/json'}:{}),...(seat?{'X-Arena-Token':seat}:{})},...(body?{body:JSON.stringify(body)}:{})}),env,{now});const data=await response.json();assert.equal(response.status,expected,`${path}: ${JSON.stringify(data)}`);return data}
 const openings={p0:['3,12','3,10'],p1:['1,3','3,3'],p2:['10,1','10,3'],p3:['12,10','10,10']};
-for(const mode of Object.keys(MULTI_MODES)){
+for(const mode of Object.keys(MULTI_MODES).filter(mode=>!isParty(mode))){
   const keys=Array.from({length:MULTI_MODES[mode].count},token),host=keys[0];
   let state=await call('/rooms',{body:{name:'Host',mode,duration:300,token:host,geometry:'hex-v1'},expected:201});const room=state.room;
   assert.equal(state.you,'p0');assert.equal(state.phase,'waiting');assert.equal(state.multi.board[mode==='three'?'-3,7':'7,13'].type,'k');

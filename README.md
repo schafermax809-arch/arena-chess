@@ -1,18 +1,22 @@
 # arena
 
-Eine ruhige Schacharena mit 15 Spielmodi, animierten Zügen, bewegten Portalen und Spezialfähigkeiten. Online mit Einladungslink oder zu zweit an einem Gerät.
+Eine ruhige Schacharena mit 27 Spielmodi, animierten Zügen, bewegten Portalen und Spezialfähigkeiten. Online mit Einladungslink oder zu zweit an einem Gerät.
 
 **[Arena spielen](https://schafermax809-arch.github.io/arena-chess/)**
 
 Neue Räume öffnen zuerst eine gemeinsame **Lobby**. Alle können einen Modus und die Bedenkzeit vorschlagen; ein Wechsel braucht die Zustimmung aller anwesenden Personen. Danach starten alle über „Bereit zum Spielen“. Nach einer Partie führt „Modus wechseln“ zurück zur Lobby. Raumcode, Einladungslink und Zugangsschlüssel bleiben erhalten. Modi mit mehr Plätzen warten auf zusätzliche Teilnehmer. Für einen kleineren Modus können Personen den Raum verlassen und später über denselben Link wieder beitreten. Während einer laufenden Partie ist kein Moduswechsel möglich.
 
-Die Modusnamen sind auf Englisch: Classic, Power Chess, Chaos, Draft, Fog of War, Team Chess, Three Player, Four Player, Juggernaut, Bughouse, Atomic, King of the Hill, Shrinking Arena, Realtime Chess und Secret Missions. Die restliche Oberfläche und Regeln bleiben auf Deutsch.
+Die zwölf neuen Varianten sind für vier Personen ausgelegt. **Relay** teilt eine normale Armee zwischen zwei Teammitgliedern mit abwechselnden Zügen und Schachmatt. **Spellbound** trennt Kommandanten und Magier; Schutz, Frost und Portalversetzung werden als eigene Züge gespielt. **Team Draft** bietet sieben wählbare Offiziersplätze je Armee und 62 gemeinsame Budgetpunkte pro Team in der Lobby. **Team Atomic** sprengt auch verbündete Offiziere, während angrenzende Bauern überleben. **Linked Kings** entscheidet mit dem Verlust eines einzigen Teamkönigs.
 
-In allen 15 Modi lassen sich freie Lobby-Plätze über **Bot hinzufügen** besetzen. Jeder Bot hat eine eigene Stufe **Einfach**, **Mittel** oder **Schwer**; vor dem Start kann man sie ändern oder den Bot entfernen. Einfach spielt abwechslungsreich und macht mehr Fehler. Mittel bewertet Material, Entwicklung und Figurensicherheit. Schwer berücksichtigt zusätzlich Drohungen, Gabeln und ungedeckte Figuren. Es sind eigene Varianten-Bots ohne Elo-Einstufung. Sie beachten Teamrollen, Portale, Fähigkeiten, Reserven, Missionen und Brettgrenzen. Im Nebel bewerten sie nur ihre sichtbaren Gegnerfiguren und nutzen Aufklärung.
+**Heist** hat tragbare Relikte, fallengelassene Beute und Rückeroberung. **Dominion** vergibt Gebietspunkte für vier über eine Gegnerrotation gehaltene Mittelfelder. **Bounty** hat wechselnde Kopfgeldfiguren. Beide Punktemodi enden bei zwölf Punkten. **Infection** gibt geschlagene Figuren als einsetzbare Reserve zurück; **Black Market** erlaubt Verstärkung durch verdiente Münzen. **Shapeshift** gibt jeder Armee einen markierten Springer, der beim Schlagen die Form des Opfers annimmt. **Fog Teams** überträgt nur die gemeinsame Teamsicht, verbirgt gegnerisches Material und Zugverläufe und begrenzt auch Bots auf sichtbare Gegner. Die Variantenregeln, Sonderaktionen, Teamergebnisse, Zeitabläufe und Online-Rematches werden durch `node backend/tests/party.mjs` geprüft.
+
+Die Modusnamen sind auf Englisch: Classic, Power Chess, Chaos, Draft, Fog of War, Team Chess, Three Player, Four Player, Juggernaut, Bughouse, Atomic, King of the Hill, Shrinking Arena, Realtime Chess und Secret Missions sowie die zwölf neuen Team- und Mehrspieler-Modi. Die restliche Oberfläche und Regeln bleiben auf Deutsch.
+
+In allen 27 Modi lassen sich freie Lobby-Plätze über **Bot hinzufügen** besetzen. Jeder Bot hat eine eigene Stufe **Einfach**, **Mittel** oder **Schwer**; vor dem Start kann man sie ändern oder den Bot entfernen. Einfach spielt abwechslungsreich und macht mehr Fehler. Mittel bewertet Material, Entwicklung und Figurensicherheit. Schwer berücksichtigt zusätzlich Drohungen, Gabeln und ungedeckte Figuren. Es sind eigene Varianten-Bots ohne Elo-Einstufung. Sie beachten Teamrollen, Portale, Fähigkeiten, Reserven, Missionen und Brettgrenzen. Im Nebel bewerten sie nur ihre sichtbaren Gegnerfiguren und nutzen Aufklärung.
 
 Bots sind automatisch bereit und stimmen Modusvorschlägen sowie Rematches zu. Menschliche Mitspieler müssen weiterhin zustimmen. Bei kleineren Modi werden nur überzählige Bots entfernt; menschliche Plätze bleiben erhalten. Rematches behalten die Schwierigkeitsstufen und wechseln die Rollen. Die Bot-Züge laufen serverseitig über die normalen Zugregeln und werden durch die Raumabfragen ausgelöst. Mindestens ein Teilnehmer muss den Raum geöffnet haben; ohne offene Sitzung werden keine Bot-Züge berechnet. Die Spieluhren laufen wie bisher weiter.
 
-Im Aufbau bevorzugen Bots die Entwicklung mehrerer Springer und Läufer. Weitere Bauernvorstöße, frühe Damenausflüge und wiederholte Züge derselben bereits entwickelten Figur werden schwächer bewertet; Rochade erhält in den passenden Modi einen Bonus. Atomic bewertet den tatsächlichen Materialunterschied zwischen der Stellung vor und nach dem Zug. Eine bloß versetzte Figur zählt dadurch nicht als Opfer. Eröffnungspartien in allen 15 Modi und allen drei Stufen werden mit `node backend/tests/bot-opening.mjs` geprüft.
+Im Aufbau bevorzugen Bots die Entwicklung mehrerer Springer und Läufer. Weitere Bauernvorstöße, frühe Damenausflüge und wiederholte Züge derselben bereits entwickelten Figur werden schwächer bewertet; Rochade erhält in den passenden Modi einen Bonus. Atomic bewertet den tatsächlichen Materialunterschied zwischen der Stellung vor und nach dem Zug. Eine bloß versetzte Figur zählt dadurch nicht als Opfer. Eröffnungspartien in allen 27 Modi und allen drei Stufen werden mit `node backend/tests/bot-opening.mjs` geprüft.
 
 Bei Partieende zeigt jede Arena einen animierten Ergebnisdialog und einen dauerhaften Hinweis über dem Brett: persönlicher Sieg, Niederlage oder Remis. In Team-Modi zählt der Teamsieg auch für bereits ausgeschiedene Partner. Eine ausgeschiedene Armee erhält sofort einen Hinweis, während die übrigen weiterspielen. Die Animationen berücksichtigen reduzierte Bewegung. Rematch und Moduswechsel sind direkt im Ergebnisdialog verfügbar.
 
@@ -20,7 +24,7 @@ Figuren gleiten in allen Arenen zwischen den Feldern. Springer springen mit eine
 
 Atomic-Schläge haben einen eigenen Effekt: Die angreifende Figur erreicht das Einschlagsfeld, ein Feuerball und zwei Druckwellen breiten sich aus, Funken und unregelmäßige Fragmente der tatsächlich zerstörten Figuren fliegen auseinander. Rauch, Risse und Brandspuren klingen danach aus. Mehr zerstörte Figuren verstärken den Effekt. Überlebende Bauern bleiben sichtbar. Ein kurzer Brettimpuls und ein synthetischer Explosionsklang bei aktiviertem Sound begleiten den Einschlag. Animationen laufen pro neuem Schlag einmal, verändern keine Züge und werden beim Verlassen oder Drehen des Bretts entfernt. Bei reduzierter Bewegung bleibt ein ruhiger Hinweis auf die betroffenen Felder.
 
-Online funktionieren **Klassisch, Fähigkeiten, Chaos, Draft, Nebel, 2v2, 1v1v1, 1v1v1v1, 3v1 Juggernaut, Tandem 2v2, Explosionsschach, König des Hügels, Schrumpfende Arena, Echtzeit-Schach und Geheime Missionen**. Raum erstellen, Link kopieren und den Freund beitreten lassen. Keine Registrierung. Wiederbeitritt im selben Browser wird unterstützt; Online-Uhren laufen auf dem Server weiter.
+Alle 27 Modi funktionieren online. Raum erstellen, Link kopieren und den Freund beitreten lassen. Keine Registrierung. Wiederbeitritt im selben Browser wird unterstützt; Online-Uhren laufen auf dem Server weiter.
 
 Nach Partieende können alle im selben Raum ein **Rematch** anbieten und annehmen. Erst mit der Zustimmung aller startet die neue Partie. Farben und Rollen wechseln, Uhren und Variantenfortschritt werden zurückgesetzt. In Tandem bleiben die Teams zusammen und wechseln Brett und Farbe. Lokal startet ein Rematch direkt mit vertauschten Farben.
 
@@ -90,7 +94,7 @@ Die vollständige Website liegt in `docs/`. In den Repository-Einstellungen unte
 
 ## Modus-Thumbnails
 
-Die 15 Modus-Illustrationen liegen unter `docs/thumbnails/`. Sie sind SVGs mit eigenen Kompositionen für Duell, Teleport, Portale, Draft, Nebel, Teams, Sechseck, Viererbrett und Bosskampf. Mit `node scripts/build-thumbnails.mjs` und `node scripts/build-extra-thumbnails.mjs` lassen sie sich ohne zusätzliche Pakete neu erzeugen. Quellen und Lizenzhinweise stehen in `docs/thumbnails/NOTICE.txt`.
+Die 27 Modus-Illustrationen liegen unter `docs/thumbnails/`. Sie sind SVGs mit eigenen Kompositionen für Duell, Teleport, Portale, Draft, Nebel, Teams, Sechseck, Viererbrett und Bosskampf. Mit `node scripts/build-thumbnails.mjs` und `node scripts/build-extra-thumbnails.mjs` und `node scripts/build-party-thumbnails.mjs` lassen sie sich ohne zusätzliche Pakete neu erzeugen. Quellen und Lizenzhinweise stehen in `docs/thumbnails/NOTICE.txt`.
 
 ## Projektstruktur
 
@@ -105,7 +109,7 @@ Die 15 Modus-Illustrationen liegen unter `docs/thumbnails/`. Sie sind SVGs mit e
 
 ## Grenzen des Prototyps
 
-Alle 15 Modi sind online spielbar. Im Online-Draft werden die Armeen getrennt gewählt und bleiben bis zum Start geheim. Die Uhren starten erst nach beiden Bestätigungen. Online-Nebel überträgt weder die volle Stellung noch den gegnerischen Zugverlauf. Konten und Ranglisten sind nicht verbunden. Ein Neuladen setzt eine lokale Partie zurück; Online-Räume bleiben 24 Stunden verfügbar und sind im selben Browser wieder erreichbar. Online-Uhren laufen auch im Menü und bei Verbindungsabbrüchen weiter. Lokale Uhren pausieren in Dialogen. Spezialzüge, Portaltransporte und lokales Zurücknehmen beginnen die Erfassung von Stellungswiederholungen neu.
+Alle 27 Modi sind online spielbar. Im Online-Draft werden die Armeen getrennt gewählt und bleiben bis zum Start geheim. Die Uhren starten erst nach beiden Bestätigungen. Online-Nebel überträgt weder die volle Stellung noch den gegnerischen Zugverlauf. Konten und Ranglisten sind nicht verbunden. Ein Neuladen setzt eine lokale Partie zurück; Online-Räume bleiben 24 Stunden verfügbar und sind im selben Browser wieder erreichbar. Online-Uhren laufen auch im Menü und bei Verbindungsabbrüchen weiter. Lokale Uhren pausieren in Dialogen. Spezialzüge, Portaltransporte und lokales Zurücknehmen beginnen die Erfassung von Stellungswiederholungen neu.
 
 ## Drittanbieter
 

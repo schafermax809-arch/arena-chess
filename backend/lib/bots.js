@@ -6,6 +6,8 @@ import {isHex,hexRotate} from '../../docs/hex-rules.js';
 import {readyPower} from '../../docs/abilities.js';
 import {BOT_LEVELS} from '../../docs/bot-config.js';
 import {openingScore,multiOpeningScore} from './bot-opening.js';
+import {isParty} from '../../docs/party-modes.js';
+import {partyBot} from './party-bots.js';
 
 const value={p:100,n:320,b:330,r:500,q:900,k:20000},other=c=>c==='w'?'b':'w';
 const coords=at=>[at.charCodeAt(0)-97,Number(at[1])-1],square=(x,y)=>String.fromCharCode(97+x)+(y+1);
@@ -107,6 +109,7 @@ export function chooseBotAction(s,seat,now,{random=Math.random}={}){
   const level=s.bots?.[seat]?.level||'medium';
   if(s.phase==='drafting'&&s.mode==='draft'&&!s.draft[seat])return {type:'draft',army:level==='easy'?['n','b','r','q','n','b','r']:level==='hard'?['r','n','b','q','b','n','r']:['b','n','r','q','n','r','b']};
   if(s.phase!=='playing')return null;
+  if(isParty(s.mode))return partyBot(s,seat,level,random);
   if(s.multi)return multiBot(s,seat,level,random);
   let actions,board,color,c;
   if(s.extra){const info=extraSeat(s.mode,seat);color=info.color;board=extraPieces(s,info.board);actions=extraLegal(s,seat,now)}

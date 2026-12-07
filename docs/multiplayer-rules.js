@@ -1,4 +1,5 @@
 import {MODE_NAMES} from './mode-names.js';
+import {PARTY_MODES,isParty,teamMode,sharedMode,partyInitial,partyMoves,applyParty,settleParty,partyLabel} from './party-rules.js';
 import {hexArmy,hexMoves,hexForward,validHex,hexLabel,isHex} from './hex-rules.js';
 import {isThreeBoard,threeArmy,threeMoves,threeMovedPiece,threeLabel} from './three-rules.js';
 export {isHex} from './hex-rules.js';
@@ -7,6 +8,7 @@ export const SEAT_NAMES={p0:'Rot',p1:'Blau',p2:'Gold',p3:'Grün'};
 export const PIECE_NAMES={p:'Bauer',r:'Turm',n:'Springer',b:'Läufer',q:'Dame',k:'König'};
 const COMMON=['Ein Kreuzbrett, eine eigene Armee pro Person. Rot beginnt; danach geht es im Uhrzeigersinn weiter.','Königsschlag: Es gibt kein Schach oder Schachmatt. Wer einen König schlägt, entfernt dessen gesamte Armee. Du darfst deinen König deshalb niemals ungeschützt lassen.','Figuren ziehen wie gewohnt. Bauern laufen zur gegenüberliegenden Brettkante und werden dort automatisch zur Dame. Keine Rochade und kein en passant.','Die Partie startet erst, wenn alle Plätze besetzt sind. Jede Person hat eine eigene Uhr. Aufgabe oder Zeitablauf eliminieren nur die betreffende Armee. Ohne Zugmöglichkeit wird dein Zug übersprungen.'];
 export const MULTI_MODES={
+  ...PARTY_MODES,
   teams:{name:'2v2',label:MODE_NAMES.teams,count:4,tag:'Zwei Teams',headline:'Zu zweit einen Zug voraus.',description:'Vier Armeen. Zwei Farbenpaare. Ein gemeinsamer Sieg.',rules:[...COMMON,'Rot 1 und Rot 2 spielen gegen Blau 1 und Blau 2. Die Partner sitzen gegenüber. Verbündete Figuren können nicht geschlagen werden; sie blockieren Wege.','Ein geschlagener König eliminiert nur diesen Spieler. Das Team gewinnt, sobald beide gegnerischen Könige gefallen sind.']},
   three:{name:'1v1v1',label:MODE_NAMES.three,count:3,tag:'Jeder gegen jeden',headline:'Ein Gegner mehr. Ein Plan weniger.',description:'Drei gleichwertige Seiten. Ein symmetrisches Sechseck.',rules:[COMMON[0].replace('Ein Kreuzbrett','Ein dreifach symmetrisches Sechseck'),COMMON[1],'Auf Hexfeldern zieht der Turm entlang der sechs geraden Feldreihen, der Läufer in sechs diagonalen Richtungen. Die Dame kombiniert beides. Der König geht einen geraden oder diagonalen Schritt. Der Springer springt zwei Felder gerade und eines seitlich: zwölf mögliche Sprünge.','Bauern ziehen zur gegenüberliegenden Seite; von ihrer Startreihe dürfen sie zwei Felder ziehen. Sie schlagen auf den beiden schrägen Feldern vor sich und werden an der gegenüberliegenden Brettkante automatisch zur Dame. Keine Rochade und kein en passant.',COMMON[3],'Die Armeen stehen im 120°-Abstand. Alle haben dieselbe Aufstellung und dieselben Wege zu beiden Gegnern. Rot, Blau und Gold spielen allein; der letzte König gewinnt.']},
   four:{name:'1v1v1v1',label:MODE_NAMES.four,count:4,tag:'Vier Seiten',headline:'Vertraue nur deinem nächsten Zug.',description:'Vier Richtungen. Keine Verbündeten. Ein letzter König.',rules:[...COMMON,'Alle vier Armeen spielen gegeneinander. Der letzte verbleibende König gewinnt.']},
@@ -14,11 +16,11 @@ export const MULTI_MODES={
 };
 export const isMulti=mode=>Object.hasOwn(MULTI_MODES,mode);
 export const seatIds=mode=>SEATS.slice(0,MULTI_MODES[mode].count);
-export const friendly=(mode,a,b)=>a===b||(mode==='teams'&&(+a[1]%2)===(+b[1]%2))||(mode==='juggernaut'&&a!=='p0'&&b!=='p0');
-export function validCell(mode,x,y){return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<14&&y<14&&((x>=3&&x<=10)||(y>=3&&y<=10))&&!(mode==='three'&&x>10)}
+export const friendly=(mode,a,b)=>a===b||(teamMode(mode)&&(+a[1]%2)===(+b[1]%2))||(mode==='juggernaut'&&a!=='p0'&&b!=='p0');
+export function validCell(mode,x,y){return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<14&&y<14&&(sharedMode(mode)?x>=3&&x<=10&&y>=3&&y<=10:((x>=3&&x<=10)||(y>=3&&y<=10))&&!(mode==='three'&&x>10))}
 export const cell=(x,y)=>`${x},${y}`;
 export const label=square=>{const [x,y]=square.split(',').map(Number);return `${String.fromCharCode(97+x)}${14-y}`};
-export const multiLabel=(state,square)=>isThreeBoard(state)?threeLabel(square):isHex(state)?hexLabel(square):label(square);
+export const multiLabel=(state,square)=>isParty(state.mode)?partyLabel(state,square):isThreeBoard(state)?threeLabel(square):isHex(state)?hexLabel(square):label(square);
 function parse(square){if(typeof square!=='string'||!/^\d{1,2},\d{1,2}$/.test(square))return null;const p=square.split(',').map(Number);return cell(...p)===square?p:null}
 function position(seat,i,r){return seat===0?[3+i,13-r]:seat===1?[r,3+i]:seat===2?[10-i,r]:[13-r,10-i]}
 const FORWARD=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -28,9 +30,10 @@ export function initialMulti(mode,duration,name,geometry='hex-v1'){
   ids.forEach((owner,seat)=>{const lineup=['r','n','b','q','k','b','n','r'];if(mode==='juggernaut'&&seat===0)lineup[5]='q';lineup.forEach((type,i)=>{board[cell(...position(seat,i,0))]={owner,type};board[cell(...position(seat,i,1))]={owner,type:'p'}})});
   if(mode==='three'&&geometry==='hex-v1'){for(const key of Object.keys(board))delete board[key];Object.assign(board,hexArmy())}
   if(mode==='three'&&geometry==='three-v1'){for(const key of Object.keys(board))delete board[key];Object.assign(board,threeArmy())}
-  return {mode,duration,phase:'waiting',players:Object.fromEntries(ids.map((id,i)=>[id,i===0?name:null])),clocks:Object.fromEntries(ids.map(id=>[id,duration*(mode==='juggernaut'&&id==='p0'?3:1)])),turn:'p0',turnStartedAt:null,plies:0,actions:[],ended:null,winner:null,lastEvent:null,receipts:[],seatHashes:{},multi:{board,...(mode==='three'&&['hex-v1','three-v1'].includes(geometry)?{geometry,...(geometry==='three-v1'?{layout:'hexagon'}:{})}:{}),alive:Object.fromEntries(ids.map(id=>[id,true])),hp:mode==='juggernaut'?3:1,order:mode==='juggernaut'?['p0','p1','p0','p2','p0','p3']:ids,cursor:0}};
+  return partyInitial({mode,duration,phase:'waiting',players:Object.fromEntries(ids.map((id,i)=>[id,i===0?name:null])),clocks:Object.fromEntries(ids.map(id=>[id,duration*(mode==='juggernaut'&&id==='p0'?3:1)])),turn:'p0',turnStartedAt:null,plies:0,actions:[],ended:null,winner:null,lastEvent:null,receipts:[],seatHashes:{},multi:{board,...(mode==='three'&&['hex-v1','three-v1'].includes(geometry)?{geometry,...(geometry==='three-v1'?{layout:'hexagon'}:{})}:{}),alive:Object.fromEntries(ids.map(id=>[id,true])),hp:mode==='juggernaut'?3:1,order:mode==='juggernaut'?['p0','p1','p0','p2','p0','p3']:ids,cursor:0}});
 }
 export function multiMoves(state,from){
+  if(isParty(state.mode))return partyMoves(state,from);
   if(isThreeBoard(state))return threeMoves(state,from);
   if(isHex(state))return hexMoves(state,from,friendly);
   const pos=parse(from),piece=state.multi.board[from];if(!pos||!piece||!state.multi.alive[piece.owner])return [];
@@ -61,6 +64,7 @@ function nextTurn(s){
   s.phase='finished';s.ended='Remis: Keine Armee kann mehr ziehen.';s.winner=null;
 }
 export function settleMulti(s,now){
+  if(isParty(s.mode))return settleParty(s,now);
   if(s.phase!=='playing'||s.turnStartedAt===null)return false;
   let elapsed=Math.max(0,now-s.turnStartedAt)/1000,changed=false;
   while(s.phase==='playing'&&elapsed>=s.clocks[s.turn]){elapsed-=s.clocks[s.turn];s.clocks[s.turn]=0;eliminate(s,s.turn,'Zeit abgelaufen');changed=true;if(winner(s))break;nextTurn(s)}
@@ -69,6 +73,7 @@ export function settleMulti(s,now){
 }
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
 export function applyMulti(s,seat,action,id,now){
+  if(isParty(s.mode))return applyParty(s,seat,action,id,now);
   if(s.phase!=='playing')fail(409,s.phase==='waiting'?'Es fehlen noch Mitspieler.':'Diese Partie ist beendet.');
   if(!s.multi.alive[seat])fail(403,'Deine Armee ist ausgeschieden. Du kannst weiter zuschauen.');
   if(action?.type==='resign'){eliminate(s,seat,'Aufgabe');if(!winner(s)&&s.turn===seat){nextTurn(s);s.turnStartedAt=now}s.lastEvent={id,type:'resign',color:seat};return}

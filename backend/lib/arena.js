@@ -3,6 +3,7 @@ import {POWERS,freshPowers,readyPower,spendPower,rechargePower,validArmy} from '
 import {MULTI_MODES,isMulti,seatIds,initialMulti,settleMulti,applyMulti} from '../../docs/multiplayer-rules.js';
 import {EXTRA_MODES,isExtra,extraSeats,initialExtra,settleExtra,applyExtra,publicExtra} from '../../docs/extra-rules.js';
 import {modeSize} from '../../docs/mode-names.js';
+import {isParty,publicParty,configureArmy} from '../../docs/party-rules.js';
 import {THREE_LAYOUTS} from '../../docs/three-rules.js';
 import {BOT_LEVELS,botName} from '../../docs/bot-config.js';
 import {chooseBotAction,activeBotSeats,syncBotTimers} from './bots.js';
@@ -30,7 +31,7 @@ function changeRoomMode(s,row,mode,duration,id,boardLayout){
   Object.assign(fresh,{lobby:true,roomVote:null,roomReady:Object.keys(fresh.bots||{}),round:(s.round||1)+1,receipts:s.receipts,lastEvent:{id,type:'mode-change',mode}});for(const key of Object.keys(s))delete s[key];Object.assign(s,fresh);
 }
 async function handleLobby(request,row,operation,db,now,respond){
-  const initial=JSON.parse(row.state),types=['propose-mode','vote-mode','ready','leave-room','add-bot','set-bot','remove-bot'];
+  const initial=JSON.parse(row.state),types=['propose-mode','vote-mode','ready','leave-room','add-bot','set-bot','remove-bot','team-army'];
   if(!operation&&request.method==='GET'&&!request.headers.get('X-Arena-Token')&&(initial.lobby||initial.roomVote))return respond({room:row.id,mode:initial.mode,duration:initial.duration,host:Object.values(initial.players).find(Boolean)||'Ein Freund',phase:initial.phase,lobby:!!initial.lobby,full:Object.values(initial.players).every(Boolean),players:initial.players,availableSeats:Object.keys(initial.players).filter(id=>initial.players[id]===null),extra:!!initial.extra,multi:!!initial.multi,expiresAt:row.expires_at});
   const joining=operation==='join'&&request.method==='POST'&&initial.lobby;
   if(!joining&&!(operation==='actions'&&request.method==='POST'))return null;
@@ -47,7 +48,9 @@ async function handleLobby(request,row,operation,db,now,respond){
       if(received(s,body,actor,seat))return body.action.type==='leave-room'?respond({left:true,room:row.id}):respond(publicState(row,seat,now));
       if(!seat)fail(403,'Du hast keinen Spielplatz in diesem Raum.');checkRound(s,body);if(!['waiting','finished'].includes(s.phase))fail(409,'Die laufende Partie muss zuerst beendet werden.');
       const ids=Object.keys(s.players).filter(id=>s.players[id]!==null),a=body.action;
-      if(['add-bot','set-bot','remove-bot'].includes(a.type)){
+      if(a.type==='team-army'){
+        configureArmy(s,seat,a.army);s.lastEvent={id:body.id,type:a.type};
+      }else if(['add-bot','set-bot','remove-bot'].includes(a.type)){
         if(!s.lobby||s.phase!=='waiting'||s.roomVote)fail(409,'Ändere Bots in der Lobby, nachdem offene Vorschläge abgestimmt wurden.');
         if(!Object.hasOwn(s.players,a.seat))fail(400,'Dieser Spielplatz gibt es nicht.');
         if(a.type!=='remove-bot'&&!Object.hasOwn(BOT_LEVELS,a.level))fail(400,'Wähle Einfach, Mittel oder Schwer.');
@@ -150,6 +153,7 @@ function publicState(row,color,now){
   const s=JSON.parse(row.state);settleClock(s,now);
   if(s.extra)return {room:row.id,you:color,revision:row.revision,expiresAt:row.expires_at,serverNow:now,round:s.round||1,rematch:s.rematch||null,...lobbyFields(s),...publicExtra(s,color)};
   const result={room:row.id,you:color,revision:row.revision,expiresAt:row.expires_at,serverNow:now,round:s.round||1,rematch:s.rematch||null,...lobbyFields(s),...Object.fromEntries(['mode','duration','phase','players','fen','clocks','turn','plies','abilities','captured','portalIndex','actions','ended','winner','lastEvent','multi'].map(k=>[k,s[k]])),presence:{w:!!s.bots?.w||now-row.seen_w<20000,b:!!s.bots?.b||!!s.players.b&&now-row.seen_b<20000}};
+  if(isParty(s.mode))Object.assign(result,publicParty(s,color));
   if(s.mode==='draft'){
     result.draft={own:s.draft[color],ready:{w:!!s.draft.w,b:!!s.draft.b}};
     if(['waiting','drafting'].includes(s.phase)){delete result.fen;result.lastEvent=null}
@@ -235,7 +239,7 @@ export async function handleArena(request,env,{now=Date.now()}={}){
     if(origin&&!ORIGINS.has(origin))fail(403,'Diese Herkunft ist nicht freigegeben.');
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
     const path=new URL(request.url).pathname.replace(/^\/api/,'');
-    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:8,modes:[...MODES],bots:Object.keys(BOT_LEVELS),botVersion:2,ok:true});
+    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:9,modes:[...MODES],bots:Object.keys(BOT_LEVELS),botVersion:2,ok:true});
     const db=env.DB;if(!db)fail(503,'Der Spielserver wird gerade vorbereitet. Bitte versuche es gleich erneut.');
     if(path==='/rooms'&&request.method==='POST'){
       const body=await readBody(request),token=validToken(body.token),hostHash=await hash(token);

@@ -1,12 +1,13 @@
-import {modeName} from './mode-names.js';
-import {renderRematch} from './match-tools.js?v=three-1';
+import {modeName} from './mode-names.js?v=party-1';
+import {teamMode} from './party-modes.js';
+import {renderRematch} from './match-tools.js?v=party-1';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function matchOutcome(s){
   if(!s)return null;
   if(s.phase!=='finished')return s.phase==='playing'&&s.multi&&!s.multi.alive[s.you]?{kind:'eliminated',label:'AUSGESCHIEDEN',title:'Deine Armee ist ausgeschieden',reason:'Die übrigen Armeen spielen weiter.',winners:[]}:null;
   if(s.winner===null||s.winner===undefined)return {kind:'draw',label:'REMIS',title:'Unentschieden',reason:s.ended,winners:[]};
-  const ids=Object.keys(s.players),team=s.mode==='teams'||s.mode==='juggernaut'||s.mode==='tandem';
-  const winners=ids.filter(id=>s.mode==='teams'?s.winner==='team'+(Number(id[1])%2):s.mode==='juggernaut'?s.winner==='raiders'?id!=='p0':id==='p0':s.mode==='tandem'?s.winner===(['p0','p3'].includes(id)?'red':'blue'):id===s.winner);
+  const ids=Object.keys(s.players),team=teamMode(s.mode)||s.mode==='juggernaut'||s.mode==='tandem';
+  const winners=ids.filter(id=>teamMode(s.mode)?s.winner==='team'+(Number(id[1])%2):s.mode==='juggernaut'?s.winner==='raiders'?id!=='p0':id==='p0':s.mode==='tandem'?s.winner===(['p0','p3'].includes(id)?'red':'blue'):id===s.winner);
   const won=!s.you||winners.includes(s.you),title=!s.you?`${s.players[s.winner]||'Eine Seite'} gewinnt` :won?team?'Dein Team gewinnt!':'Du hast gewonnen!':team?'Dein Team verliert':'Du hast verloren';
   return {kind:won?'victory':'defeat',label:won?'SIEG':'NIEDERLAGE',title,reason:s.ended,winners};
 }

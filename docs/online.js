@@ -1,5 +1,5 @@
 import {PremoveQueue} from './premove.js';
-import {ownTurn,premoveIdentity,premoveLegal} from './match-tools.js?v=three-1';
+import {ownTurn,premoveIdentity,premoveLegal} from './match-tools.js?v=party-1';
 export const ROOM_API=['127.0.0.1','localhost'].includes(location.hostname)?'http://127.0.0.1:4176/api':'https://arena-online.schafermax809.workers.dev/api';
 const PREFIX='arena.seat.';
 export const ONLINE_MODES=['classic','powers','chaos','draft','fog'];
@@ -19,7 +19,7 @@ export class OnlineRoom{
   start(initial){saveSeat(this.seat);if(initial)this.accept(initial,0);this.refresh();return this}
   stop(){this.stopped=true;this.queue.clear();clearTimeout(this.timer);document.removeEventListener('visibilitychange',this.onVisibility)}
   get premove(){return this.queue.value}
-  get canQueue(){return this.connected&&!this.busy&&!this.stopped&&this.state?.phase==='playing'&&this.state.mode!=='realtime'&&!ownTurn(this.state)&&(!this.state.multi||this.state.multi.alive[this.state.you])}
+  get canQueue(){return this.connected&&!this.busy&&!this.stopped&&this.state?.phase==='playing'&&this.state.mode!=='realtime'&&!(this.state.mode==='spellbound'&&Number(this.state.you[1])>=2)&&!ownTurn(this.state)&&(!this.state.multi||this.state.multi.alive[this.state.you])}
   queuePremove(action){if(!this.canQueue)return false;const ok=this.queue.set(this.state,action,premoveIdentity(this.state,action),ownTurn(this.state));if(ok)this.onPremoveChange();return ok}
   cancelPremove(){if(this.queue.clear())this.onPremoveChange()}
   accept(state,rtt){if(this.stopped)return;if(this.state&&state.revision<this.state.revision)return;this.state=state;this.receivedAt=performance.now()-rtt/2;this.connected=true;const a=this.premove?.action,result=this.queue.reconcile(state,{identity:premoveIdentity(state,a),active:ownTurn(state),legal:a?premoveLegal(state,a,state.serverNow+rtt/2):false,busy:this.busy});this.onState(state);this.onConnection();if(result.invalid)this.onError('Premove verworfen: Der Zug ist nicht mehr möglich.');if(result.action)this.command(result.action)}

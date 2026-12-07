@@ -1,22 +1,22 @@
 /** Decoration only: the server's position is committed before any explosion starts. */
 export class AtomicEffects{
-  constructor(board,{onSound=()=>{}}={}){
-    this.board=board;this.onSound=onSound;this.animations=new Set();this.timers=new Set();this.marked=new Set();
+  constructor(board,{onSound=()=>{},cellAttribute='data-extra-square'}={}){
+    this.board=board;this.cellAttribute=cellAttribute;this.onSound=onSound;this.animations=new Set();this.timers=new Set();this.marked=new Set();
     this.stage=document.createElement('div');this.stage.className='extra-board-stage';board.before(this.stage);this.stage.append(board);
     this.layer=document.createElement('div');this.layer.className='atomic-fx-layer';this.layer.setAttribute('aria-hidden','true');this.stage.append(this.layer);
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)');
     this.reduced.addEventListener('change',()=>this.clear());window.addEventListener('resize',()=>this.clear(),{passive:true});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)this.clear()});
   }
-  snapshot(){return new Map([...this.board.querySelectorAll('[data-extra-square] img')].map(img=>[img.parentElement.dataset.extraSquare,{src:img.getAttribute('src'),rect:img.getBoundingClientRect()}]))}
+  snapshot(){return new Map([...this.board.querySelectorAll(`[${this.cellAttribute}] img`)].map(img=>[img.parentElement.getAttribute(this.cellAttribute),{src:img.getAttribute('src'),rect:img.getBoundingClientRect()}]))}
   clear(){for(const timer of this.timers)clearTimeout(timer);this.timers.clear();for(const animation of this.animations)animation.cancel();this.animations.clear();for(const cell of this.marked)cell.classList.remove('atomic-hit','atomic-survivor');this.marked.clear();this.layer.replaceChildren()}
   later(callback,delay){const timer=setTimeout(()=>{this.timers.delete(timer);callback()},delay);this.timers.add(timer)}
   animate(node,frames,options,remove=true){const a=node.animate(frames,{fill:'both',...options});this.animations.add(a);a.finished.then(()=>{this.animations.delete(a);if(remove)node.remove();else a.cancel()},()=>{});return a}
   node(className,x,y,size){const el=document.createElement('span');el.className=className;Object.assign(el.style,{left:x+'px',top:y+'px',width:size+'px',height:size+'px'});this.layer.append(el);return el}
   play(event,before,after){
-    this.clear();const target=this.board.querySelector(`[data-extra-square="${event.to}"]`);if(!target||!event.explosion?.length)return;
+    this.clear();const target=this.board.querySelector(`[${this.cellAttribute}="${event.to}"]`);if(!target||!event.explosion?.length)return;
     const stage=this.stage.getBoundingClientRect(),rect=target.getBoundingClientRect(),size=rect.width,cx=rect.left-stage.left+size/2,cy=rect.top-stage.top+rect.height/2;
-    for(const at of event.explosion){const cell=this.board.querySelector(`[data-extra-square="${at}"]`);if(cell){cell.classList.add('atomic-hit');if(after[at]?.type==='p')cell.classList.add('atomic-survivor');this.marked.add(cell)}}
+    for(const at of event.explosion){const cell=this.board.querySelector(`[${this.cellAttribute}="${at}"]`);if(cell){cell.classList.add('atomic-hit');if(after[at]?.type==='p')cell.classList.add('atomic-survivor');this.marked.add(cell)}}
     if(this.reduced.matches){this.onSound();this.later(()=>this.clear(),420);return}
     const impact=140,small=stage.width<420,removed=[...before.keys()].filter(at=>at===event.from||event.explosion.includes(at)&&!after[at]).length,power=Math.min(1.7,1+Math.max(0,removed-2)*.13);
     this.later(()=>this.onSound(),impact);

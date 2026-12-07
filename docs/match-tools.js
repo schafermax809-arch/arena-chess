@@ -1,5 +1,7 @@
 import {Chess} from './vendor/chess.js';
-import {multiMoves,validCell,multiLabel} from './multiplayer-rules.js?v=three-1';
+import {teamMode,sharedMode,isParty,teamOf} from './party-modes.js';
+import {canControl,partyMoves} from './party-rules.js';
+import {multiMoves,validCell,multiLabel} from './multiplayer-rules.js?v=party-1';
 import {isThreeBoard,threePlan} from './three-rules.js';
 import {hexRotate,validHex,isHex,hexLabel} from './hex-rules.js';
 import {extraSeats,extraSeat,extraPieces,insideRing} from './extra-rules.js';
@@ -10,7 +12,7 @@ export function premoveIdentity(s,a){
   if(!s||!a)return null;
   if(a.type==='drop')return s.extra?.pockets[s.you]?.[a.piece]>0?`${s.you}:${a.piece}:reserve`:null;
   const p=s.multi?s.multi.board[a.from]:s.extra?extraPieces(s,a.board)[a.from]:s.fog?s.fog.pieces[a.from]:new Chess(s.fen).get(a.from);
-  const owner=s.multi?p?.owner:s.extra?p?.color===extraSeat(s.mode,s.you).color?s.you:null:p?.color;
+  const owner=s.multi?isParty(s.mode)&&canControl(s,s.you,p)?s.you:p?.owner:s.extra?p?.color===extraSeat(s.mode,s.you).color?s.you:null:p?.color;
   return p&&owner===s.you&&(!s.multi||s.multi.alive[s.you])?`${owner}:${p.type}:${p.id||''}`:null;
 }
 export function premoveLegal(s,a,now){
@@ -25,7 +27,7 @@ export const sumMaterial=pieces=>pieces.reduce((sum,p)=>sum+(PIECE_POINTS[p?.typ
 export function materialState(s){
   const totals={},advantages={},hidden=new Set();
   if(s.mode==='draft'&&!s.fen){for(const id of ['w','b']){if(id===s.you&&s.draft?.own)totals[id]=8+sumMaterial(s.draft.own.map(type=>({type})));else hidden.add(id)}}
-  else if(s.multi){for(const id of Object.keys(s.players))totals[id]=sumMaterial(Object.values(s.multi.board).filter(p=>p.owner===id))}
+  else if(s.multi){for(const id of Object.keys(s.players)){totals[id]=sumMaterial(Object.values(s.multi.board).filter(p=>sharedMode(s.mode)?teamOf(p.owner)===teamOf(id):p.owner===id));if(s.multi.fog&&teamOf(id)!==teamOf(s.you))hidden.add(id)}}
   else if(s.extra){for(const id of extraSeats(s.mode)){const seat=extraSeat(s.mode,id);totals[id]=sumMaterial(Object.values(extraPieces(s,seat.board)).filter(p=>p.color===seat.color));if(s.mode==='tandem')for(const[type,count]of Object.entries(s.extra.pockets[id]))totals[id]+=PIECE_POINTS[type]*count}}
   else if(s.mode==='fog'&&s.phase!=='finished'){
     const pieces=s.fog?.pieces||Object.fromEntries(new Chess(s.fen).board().flat().filter(Boolean).map(p=>[p.square,p]));
@@ -33,8 +35,8 @@ export function materialState(s){
   }else{const pieces=new Chess(s.fen).board().flat().filter(Boolean);for(const id of ['w','b'])totals[id]=sumMaterial(pieces.filter(p=>p.color===id))}
   const ids=Object.keys(totals);
   if(!hidden.size&&ids.length===2){advantages[ids[0]]=totals[ids[0]]-totals[ids[1]];advantages[ids[1]]=-advantages[ids[0]]}
-  const team=s.mode==='teams'?id=>Number(id[1])%2:s.mode==='juggernaut'?id=>id==='p0'?0:1:s.mode==='tandem'?id=>extraSeat(s.mode,id).team:null;
-  if(team){const values={};for(const id of ids)values[team(id)]=(values[team(id)]||0)+totals[id];for(const id of ids)advantages[id]=values[team(id)]-(Object.values(values).reduce((a,b)=>a+b,0)-values[team(id)])}
+  const team=teamMode(s.mode)?id=>Number(id[1])%2:s.mode==='juggernaut'?id=>id==='p0'?0:1:s.mode==='tandem'?id=>extraSeat(s.mode,id).team:null;
+  if(team&&!hidden.size){const values={};for(const id of ids)values[team(id)]=(values[team(id)]||0)+totals[id];for(const id of ids)advantages[id]=(values[team(id)]-(Object.values(values).reduce((a,b)=>a+b,0)-values[team(id)]))/(sharedMode(s.mode)?2:1)}
   return {totals,advantages,hidden,reserve:s.mode==='tandem',teams:!!team};
 }
 export function materialHTML(material,id){
@@ -52,6 +54,7 @@ export function standardPlan(from,piece){
   return [...new Set(out)];
 }
 export function multiPlan(s,from){
+  if(isParty(s.mode))return partyMoves(s,from);
   if(isThreeBoard(s))return threePlan(s,from);
   const p=s.multi.board[from];if(!p)return [];const copy={...s,multi:{...s.multi,board:{[from]:p}}},out=multiMoves(copy,from);
   if(p.type==='p'){

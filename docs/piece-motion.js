@@ -69,6 +69,7 @@ export class PieceMotion{
     const victim=before.get(capturedAt);
     if(capture&&victim){const ghost=this.ghost(layer,victim,victim.rect,'figure-captured');tasks.push(this.animate(ghost,[{opacity:1,transform:'scale(1)'},{opacity:1,offset:.55},{opacity:0,transform:'translateY(7px) rotate(12deg) scale(.65)',filter:'blur(2px)'}],{duration:340,easing:'ease-in'}).catch(()=>{}))}
     tasks.push(this.travel(layer,before,event.from,event.to,{dragOrigin,capture,drop:event.type==='drop'}));
+    if(event.rookFrom&&event.rookTo)tasks.push(this.travel(layer,before,event.rookFrom,event.rookTo));
     if(old?.type==='k'&&/^[a-h][1-8]$/.test(event.from)&&event.to?.[1]===event.from[1]&&Math.abs(event.from.charCodeAt(0)-event.to.charCodeAt(0))===2){const rank=event.from[1],kingSide=event.to[0]==='g';tasks.push(this.travel(layer,before,(kingSide?'h':'a')+rank,(kingSide?'f':'d')+rank))}
     await Promise.all(tasks);if(gen!==this.generation)return;
     // Let the landing shadow finish, then remove the complete scene.

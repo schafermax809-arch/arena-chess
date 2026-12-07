@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f2">
-  <meta name="description" content="Schach. Mit einem Twist. 15 Spielmodi für zwei bis vier Menschen — in einer ruhigen, modernen Arena.">
+  <meta name="description" content="Schach. Mit einem Twist. 27 Spielmodi für zwei bis vier Menschen — in einer ruhigen, modernen Arena.">
   <title>arena — Schach mit einem Twist</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23262625'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-family='Arial' font-weight='700' font-size='51' fill='%23f6f5f2'%3Ea%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
@@ -21,7 +21,8 @@
   <link rel="stylesheet" href="card-tilt.css?v=tilt-1">
   <link rel="stylesheet" href="atomic-fx.css?v=atomic-2">
   <link rel="stylesheet" href="piece-motion.css?v=figures-1">
-  <script type="module" src="app.js?v=figures-1"></script>
+  <link rel="stylesheet" href="party.css?v=party-1">
+  <script type="module" src="app.js?v=party-1"></script>
 </head>
 <body>
   <svg class="background-lines" viewBox="0 0 1600 1100" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-width=".7">
@@ -33,11 +34,11 @@
   <main>
     <section id="home-view" aria-label="Startmenü">
       <div class="home-hero">
-        <div class="hero-copy"><h1>Schach mit <span>Freunden</span></h1><p>15 Spielmodi für zwei bis vier Personen.</p><div id="home-preview" aria-hidden="true"></div><div id="home-quick-modes" role="group" aria-label="Duell-Modus auswählen"></div></div>
+        <div class="hero-copy"><h1>Schach mit <span>Freunden</span></h1><p>27 Spielmodi für zwei bis vier Personen.</p><div id="home-preview" aria-hidden="true"></div><div id="home-quick-modes" role="group" aria-label="Duell-Modus auswählen"></div></div>
         <div class="launcher"><div class="home-launcher-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m9 4 10 8L9 20Z"/></svg>Neue Partie</div><div class="play-location" role="group" aria-label="Wo spielt ihr?"><button data-location="online" aria-pressed="true">Online mit Freund</button><button data-location="local" aria-pressed="false">An einem Gerät</button></div><div class="launcher-selection"><img class="launcher-mode-image" id="launcher-mode-image" src="thumbnails/powers.svg" alt=""><div><span class="field-label">Euer Modus</span><strong id="lobby-selected-name">Power Chess</strong></div><button id="choose-mode" class="subtle-button">Alle Modi ↗</button></div><div class="time-choices" role="group" aria-label="Bedenkzeit"><button data-time="180">3 <span>Min.</span></button><button data-time="300" aria-pressed="true">5 <span>Min.</span></button><button data-time="600">10 <span>Min.</span></button><button data-time="900">15 <span>Min.</span></button></div><button class="primary" id="lobby-play">Raum erstellen</button><p class="launcher-note" id="launcher-location-note">Privater Einladungslink ohne Anmeldung</p><p class="online-availability" id="online-availability"></p><form class="room-code-entry" id="join-code-form"><input aria-label="Raumcode" name="room" maxlength="10" placeholder="Einladungscode eingeben" autocomplete="off" required><button class="subtle-button" type="submit">Beitreten</button></form><button class="online-resume" id="online-resume" hidden>Letzten Online-Raum öffnen</button><button class="resume-link" id="resume-game" hidden>Laufende Partie fortsetzen</button></div>
       </div>
-      <section id="lobby-modes" class="lobby-modes" aria-label="Spielmodi"><div class="catalog-filters" role="group" aria-label="Spielmodi filtern"><button data-catalog-filter="all" aria-pressed="true">Alle Modi <span>15</span></button><button data-catalog-filter="duel" aria-pressed="false">1 gegen 1 <span>10</span></button><button data-catalog-filter="party" aria-pressed="false">3–4 Personen <span>5</span></button></div><div class="mode-catalog"><div id="mode-cards" class="mode-cards"></div><section id="multiplayer-menu" class="multi-menu" aria-label="Mehrspieler-Modi"></section><section id="extra-menu" aria-label="Weitere Online-Modi"></section></div><div class="mode-detail" id="lobby-mode-detail" hidden></div></section>
-      <section class="home-how" aria-label="So startet ihr"><p>Alle 15 Modi online per Einladungslink. Classic, Power Chess, Chaos, Draft und Fog of War auch an einem Gerät.</p><button class="text-button" id="home-rules">Regeln des gewählten Modus</button></section>
+      <section id="lobby-modes" class="lobby-modes" aria-label="Spielmodi"><div class="catalog-filters" role="group" aria-label="Spielmodi filtern"><button data-catalog-filter="all" aria-pressed="true">Alle Modi <span>27</span></button><button data-catalog-filter="duel" aria-pressed="false">1 gegen 1 <span>10</span></button><button data-catalog-filter="party" aria-pressed="false">3–4 Personen <span>17</span></button></div><div class="mode-catalog"><div id="mode-cards" class="mode-cards"></div><section id="multiplayer-menu" class="multi-menu" aria-label="Mehrspieler-Modi"></section><section id="extra-menu" aria-label="Weitere Online-Modi"></section></div><div class="mode-detail" id="lobby-mode-detail" hidden></div></section>
+      <section class="home-how" aria-label="So startet ihr"><p>Alle 27 Modi online per Einladungslink. Classic, Power Chess, Chaos, Draft und Fog of War auch an einem Gerät.</p><button class="text-button" id="home-rules">Regeln des gewählten Modus</button></section>
     </section>
     <section id="room-view" hidden aria-label="Raum-Lobby"></section>
     <section id="extra-view" hidden aria-label="Schachvarianten"></section>
