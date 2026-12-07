@@ -1,9 +1,9 @@
-import {PieceMotion} from './piece-motion.js?v=party-1';
-import {AtomicEffects} from './atomic-fx.js?v=party-1';
-import {MatchResults} from './results.js?v=party-1';
+import {PieceMotion} from './piece-motion.js?v=party-2';
+import {AtomicEffects} from './atomic-fx.js?v=party-2';
+import {MatchResults} from './results.js?v=party-2';
 import {EXTRA_MODES,extraSeats,extraSeat,extraSeatLabel,partnerSeat,extraPieces,extraLegal,insideRing,ringOf,centerSquares} from './extra-rules.js?v=result-1';
-import {OnlineRoom,createRoom,joinRoom,lastSeat} from './online.js?v=party-1';
-import {materialState,materialHTML,extraPlan,renderRematch,renderPremove,markPremove} from './match-tools.js?v=party-1';
+import {OnlineRoom,createRoom,joinRoom,lastSeat} from './online.js?v=party-2';
+import {materialState,materialHTML,extraPlan,renderRematch,renderPremove,markPremove} from './match-tools.js?v=party-2';
 const names={p:'Bauer',n:'Springer',b:'Läufer',r:'Turm',q:'Dame',k:'König'},esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),clock=n=>{n=Math.max(0,Math.ceil(n));return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`};
 function image(piece,mode){return `<img src="pieces/${mode==='tandem'?`teams/${piece.color==='w'?'red':'blue'}`:piece.color}${piece.type.toUpperCase()}.svg" alt="" draggable="false">`}
 function teamImage(piece,seat,mode){return mode==='tandem'?`<img src="pieces/teams/${extraSeat(mode,seat).team}${piece.type.toUpperCase()}.svg" alt="" draggable="false">`:image(piece,mode)}

@@ -1,4 +1,4 @@
-import {teamMode,sharedMode,isParty} from './party-modes.js';
+import {teamMode,sharedMode,isParty} from './party-modes.js?v=party-2';
 import {hexRotate} from './hex-rules.js';
 const cross='M211-3H789V211H1003V789H789V1003H211V789H-3V211H211Z';
 const rect='<rect x="-9" y="-9" width="1018" height="1018" rx="8"/>';

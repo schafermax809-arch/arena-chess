@@ -1,7 +1,7 @@
 import {Chess} from './vendor/chess.js';
 import {multiMoves,validCell} from './multiplayer-rules.js';
-import {PARTY_MODES,isParty,teamMode,sharedMode,teamOf,MARKET_COST,ZONES} from './party-modes.js';
-export * from './party-modes.js';
+import {PARTY_MODES,isParty,teamMode,sharedMode,teamOf,MARKET_COST,ZONES} from './party-modes.js?v=party-2';
+export * from './party-modes.js?v=party-2';
 const ids=['p0','p1','p2','p3'],same=(s,a,b)=>a===b||teamMode(s.mode)&&teamOf(a)===teamOf(b);
 const xy=at=>String(at).split(',').map(Number),at=(x,y)=>x+','+y;
 export const toChess=where=>{const[x,y]=xy(where);return String.fromCharCode(97+x-3)+(11-y)};
@@ -27,6 +27,7 @@ export function partyInitial(s){
 export function canControl(s,id,p){return !!p&&(sharedMode(s.mode)?(s.mode!=='spellbound'||Number(id[1])<2)&&teamOf(id)===teamOf(p.owner):p.owner===id)}
 export const mage=s=>s.mode==='spellbound'&&Number(s.turn[1])>=2;
 function activeEffect(s,kind,where){return s.multi.effects?.some(e=>e.kind===kind&&e.to===where)}
+function moveEffects(s,from,to){if(s.multi.effects)s.multi.effects=s.multi.effects.filter(e=>e.to!==to).map(e=>e.to===from?{...e,to}:e)}
 function rawMoves(s,from){
  const p=s.multi.board[from];if(!p)return [];
  if(s.mode==='relay'){const c=new Chess(s.multi.fen);if(c.turn()!==(teamOf(p.owner)?'b':'w')){const parts=c.fen().split(' ');parts[1]=teamOf(p.owner)?'b':'w';parts[3]='-';c.load(parts.join(' '))}return c.moves({square:toChess(from),verbose:true}).map(m=>fromChess(m.to))}
@@ -95,7 +96,7 @@ export function applyParty(s,id,a,eventId,now){
    if(s.mode==='bounty'&&m.bounty?.at===a.to&&victim){m.scores[id]+=3;m.bounty=null;if(m.scores[id]>=12)end(s,id,'zwölf Jagdpunkte')}
    if(s.mode==='bounty'&&m.bounty?.at===a.from)m.bounty.at=a.to;
    if(s.mode==='heist')for(const flag of Object.values(m.flags)){if(flag.carrier===a.to){flag.carrier=null;flag.at=a.to}if(flag.carrier===a.from){flag.carrier=a.to;flag.at=a.to}}
-   delete b[a.from];b[a.to]={...p};
+   moveEffects(s,a.from,a.to);delete b[a.from];b[a.to]={...p};
    if(s.mode==='infection'&&victim&&victim.type!=='k')m.reserves[id][victim.promoted?'p':victim.type]++;
    if(s.mode==='blackmarket'&&victim)m.coins[id]+=MARKET_COST[victim.type]||0;
    if(s.mode==='shapeshift'&&p.shifter&&victim)b[a.to].type=victim.type==='k'?'q':victim.type;
@@ -112,7 +113,7 @@ export function applyParty(s,id,a,eventId,now){
  }else{
   const option=partyOptions(s,id).find(o=>o.type===a?.type&&o.from===a?.from&&o.to===a?.to&&o.piece===a?.piece);if(!option)fail('Diese Aktion ist nicht verfügbar.');
   if(['shield','freeze'].includes(a.type)){m.effects=m.effects.filter(e=>e.kind!==a.type||e.to!==a.to);m.effects.push({kind:a.type,to:a.to,by:id})}
-  if(a.type==='portal'){b[a.to]={...b[a.from]};delete b[a.from];m.effects=m.effects.filter(e=>e.to!==a.from)}
+  if(a.type==='portal'){moveEffects(s,a.from,a.to);b[a.to]={...b[a.from]};delete b[a.from]}
   if(a.type==='buy'||a.type==='deploy'){b[a.to]={type:a.piece,owner:id};if(a.type==='buy')m.coins[id]-=MARKET_COST[a.piece];else m.reserves[id][a.piece]--;event.type='drop'}
  }
  s.plies++;s.actions.push({color:id,san:event.san||(a.type==='move'?`${partyLabel(s,a.from)} ${event.capture?'×':'–'} ${partyLabel(s,a.to)}`:a.type==='pass'?'setzt aus':`${{shield:'Schutz',freeze:'Frost',portal:'Portal',buy:'Kauf',deploy:'Reserve'}[a.type]} ${a.piece?a.piece.toUpperCase()+' ':''}${a.to?partyLabel(s,a.to):''}`)});s.actions=s.actions.slice(-120);s.lastEvent=event;

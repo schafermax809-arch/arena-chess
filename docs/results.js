@@ -1,6 +1,6 @@
-import {modeName} from './mode-names.js?v=party-1';
-import {teamMode} from './party-modes.js';
-import {renderRematch} from './match-tools.js?v=party-1';
+import {modeName} from './mode-names.js?v=party-2';
+import {teamMode} from './party-modes.js?v=party-2';
+import {renderRematch} from './match-tools.js?v=party-2';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function matchOutcome(s){
   if(!s)return null;

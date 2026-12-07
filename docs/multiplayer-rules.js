@@ -1,5 +1,5 @@
 import {MODE_NAMES} from './mode-names.js';
-import {PARTY_MODES,isParty,teamMode,sharedMode,partyInitial,partyMoves,applyParty,settleParty,partyLabel} from './party-rules.js';
+import {PARTY_MODES,isParty,teamMode,sharedMode,partyInitial,partyMoves,applyParty,settleParty,partyLabel} from './party-rules.js?v=party-2';
 import {hexArmy,hexMoves,hexForward,validHex,hexLabel,isHex} from './hex-rules.js';
 import {isThreeBoard,threeArmy,threeMoves,threeMovedPiece,threeLabel} from './three-rules.js';
 export {isHex} from './hex-rules.js';

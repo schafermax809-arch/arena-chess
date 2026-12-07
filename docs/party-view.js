@@ -1,5 +1,5 @@
-import {PARTY_MODES,isParty,teamMode,teamOf,MARKET_COST,ZONES,sharedMode} from './party-modes.js';
-import {partyOptions,partyLabel,canControl} from './party-rules.js';
+import {PARTY_MODES,isParty,teamMode,teamOf,MARKET_COST,ZONES,sharedMode} from './party-modes.js?v=party-2';
+import {partyOptions,partyLabel,canControl} from './party-rules.js?v=party-2';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),names={p:'Bauer',n:'Springer',b:'Läufer',r:'Turm',q:'Dame'};
 export function partyHUD(c){
  const s=c.state,m=s.multi;if(!isParty(s.mode))return '';let html=`<div class="party-objective"><strong>${PARTY_MODES[s.mode].label}</strong><p>${esc(PARTY_MODES[s.mode].description)}</p></div>`;

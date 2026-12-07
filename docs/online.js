@@ -1,5 +1,5 @@
 import {PremoveQueue} from './premove.js';
-import {ownTurn,premoveIdentity,premoveLegal} from './match-tools.js?v=party-1';
+import {ownTurn,premoveIdentity,premoveLegal} from './match-tools.js?v=party-2';
 export const ROOM_API=['127.0.0.1','localhost'].includes(location.hostname)?'http://127.0.0.1:4176/api':'https://arena-online.schafermax809.workers.dev/api';
 const PREFIX='arena.seat.';
 export const ONLINE_MODES=['classic','powers','chaos','draft','fog'];
