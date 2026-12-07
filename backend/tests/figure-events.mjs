@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {visibleOwnMove} from '../../docs/piece-motion.js';
+const snapshot=pieces=>new Map(Object.entries(pieces).map(([at,[color,type]])=>[at,{src:`pieces/${color}${type.toUpperCase()}.svg`,type}]));
+const event=(before,after)=>visibleOwnMove(snapshot(before),after,'w','test');
+assert.deepEqual(event({g1:['w','n']},{f3:{color:'w',type:'n'}}),{id:'test',type:'move',from:'g1',to:'f3',capture:false});
+assert.equal(event({e4:['w','p'],d5:['b','p']},{d5:{color:'w',type:'p'}}).capture,true);
+assert.equal(event({a7:['w','p']},{a8:{color:'w',type:'q'}}).to,'a8');
+assert.deepEqual(event({e1:['w','k'],h1:['w','r']},{g1:{color:'w',type:'k'},f1:{color:'w',type:'r'}}),{id:'test',type:'move',from:'e1',to:'g1',capture:false});
+assert.equal(event({e4:['w','p']},{e4:{color:'b',type:'n'}}),null,'A captured own piece must not expose the opponent move');
+assert.equal(event({e2:['w','p'],g8:['b','n']},{e2:{color:'w',type:'p'},f6:{color:'b',type:'n'}}),null,'Enemy-only changes remain hidden');
+assert.equal(event({e2:['w','p']},{e2:{color:'w',type:'p'}}),null);
+assert.equal(visibleOwnMove(null,{},'w','test'),null);
+console.log('PASS: Fog own move, capture, promotion and castling inference without disclosing enemy moves.');

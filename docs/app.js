@@ -1,16 +1,17 @@
 import {initCardTilt} from './card-tilt.js';
+import {visibleOwnMove} from './piece-motion.js';
 import {RoomLobby} from './room-lobby.js?v=bots-1';
 import {MatchResults} from './results.js';
-import {ExtraGames} from './extra.js?v=atomic-2';
+import {ExtraGames} from './extra.js?v=figures-1';
 import {materialState,materialHTML,standardPlan,renderRematch,renderPremove,markPremove} from './match-tools.js?v=three-1';
 import {isExtra} from './extra-rules.js?v=result-1';
 import {initHomeScreen,updateHomeScreen} from './home-screen.js?v=result-1';
 import {Chess,MODES,NAMES,COLORS,swapPosition,draftFen,visibleSquares,pieceSVG,PORTAL_LAYOUTS,powerPosition,portalMoves,scanSquares} from './game.js?v=result-1';
 import {POWERS,freshPowers,readyPower,spendPower,rechargePower} from './abilities.js';
 import {FogBoard,powerControls,draftControls} from './duel-views.js';
-import {ArenaMotion} from './motion.js?v=atomic-2';
+import {ArenaMotion} from './motion.js?v=figures-1';
 import {OnlineRoom,ONLINE_MODES,createRoom,joinRoom,roomRequest,savedSeat,lastSeat} from './online.js?v=three-1';
-import {Multiplayer} from './multiplayer.js?v=three-1';
+import {Multiplayer} from './multiplayer.js?v=figures-1';
 import {applyArenaSkin} from './arena-skins.js';
 import {isMulti} from './multiplayer-rules.js?v=result-1';
 let multiplayer,extraGames,roomLobby;
@@ -61,7 +62,7 @@ function renderBoard(){
   $('#ranks').innerHTML=ranks.map(r=>`<span>${r}</span>`).join('');$('#files').innerHTML=files.map(f=>`<span>${f}</span>`).join('');
   $('#board-cover').hidden=!covered;$('#handoff-title').textContent=`${players[chess.turn()]} ist dran.`;
   applyArenaSkin($('#board'),mode,{energy:abilities[onlineState?.you||chess.turn()].energy});
-  markPremove($('#board'),onlineRoom,'[data-square]',el=>el.dataset.square);
+  markPremove($('#board'),onlineRoom,'[data-square]',el=>el.dataset.square);motion.figures.refresh();
 }
 function preparingDraft(){return mode==='draft'&&onlineState&&['waiting','drafting'].includes(onlineState.phase)}
 function draftPreviewPiece(square){const color=onlineState.you,back=color==='w'?'1':'8',pawns=color==='w'?'2':'7';if(square[1]===pawns)return {type:'p',color};if(square[1]!==back)return null;if(square[0]==='e')return {type:'k',color};const i='abcdfgh'.indexOf(square[0]);return onlineDraftArmy[i]?{type:onlineDraftArmy[i],color}:null}
@@ -243,7 +244,7 @@ function applyOnlineState(s){
   if(isNew){duelResults.reset();flipped=s.you==='b';hasGame=true;showGame();resetPlayerRows(s.you==='b')}else if(planning&&chess.get(planning)?.color===s.you)selected=planning;
   document.body.classList.add('in-online');$('#black-player .player-meta>span').textContent=s.you==='b'?'Du spielst Schwarz':'Dein Gegenüber';$('#white-player .player-meta>span').textContent=s.you==='w'?'Du spielst Weiß':'Dein Gegenüber';$('#game-view .game-topline>span').textContent=`Online · Raum ${s.room}`;
   render();
-  const event=s.lastEvent;if(!isNew&&event&&event.id!==onlineEventId&&inGame){motion.cancel();if(event.type==='move')motion.slide(before,event.from,event.exit||event.to,{capture:event.capture,portalEntry:event.portalEntry});else if(event.type==='teleport')motion.teleport(before,event.from,event.to);else if(event.type==='swap')motion.swap(before,event.from,event.to);else if(event.type==='recall')motion.recall(event.to);else if(event.type==='advance'){motion.slide(before,event.from,event.to);motion.announce('Vorstoß',`${event.from} → ${event.to}`,'teleport')}else if(event.type==='scan')motion.scan(event.to);if(event.portalShift){const generation=motion.generation;setTimeout(()=>{if(onlineRoom&&generation===motion.generation)motion.shift()},900)}}
+  const event=s.lastEvent||(s.fog&&!isNew?visibleOwnMove(before,s.fog.pieces,s.you,'fog-'+(s.round||1)+'-'+s.plies):null);if(!isNew&&event&&event.id!==onlineEventId&&inGame){motion.cancel();if(event.type==='move')motion.slide(before,event.from,event.exit||event.to,{capture:event.capture,portalEntry:event.portalEntry});else if(event.type==='teleport')motion.teleport(before,event.from,event.to);else if(event.type==='swap')motion.swap(before,event.from,event.to);else if(event.type==='recall')motion.recall(event.to);else if(event.type==='advance'){motion.slide(before,event.from,event.to);motion.announce('Vorstoß',`${event.from} → ${event.to}`,'teleport')}else if(event.type==='scan')motion.scan(event.to);if(event.portalShift){const generation=motion.generation;setTimeout(()=>{if(onlineRoom&&generation===motion.generation)motion.shift()},900)}}
   onlineEventId=event?.id||null;if(isNew)motion.start();
 
 }

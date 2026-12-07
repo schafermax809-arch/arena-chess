@@ -1,3 +1,4 @@
+import {PieceMotion} from './piece-motion.js';
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease='cubic-bezier(.22,.8,.25,1)';
 const tones={move:[360,290],capture:[180,110],atomic:[80,55,35],teleport:[240,480,720],swap:[420,560],recall:[330,440,660],scan:[520,650],portal:[280,420,630],start:[330,440,550]};
@@ -6,7 +7,7 @@ const tones={move:[360,290],capture:[180,110],atomic:[80,55,35],teleport:[240,48
 export class ArenaMotion {
   constructor(){
     this.busy=false;this.generation=0;this.effects=new Set();this.hidden=new Set();this.soundEnabled=false;this.audio=null;this.dragOrigin=null;
-    this.board=document.querySelector('#board');
+    this.board=document.querySelector('#board');this.figures=new PieceMotion(this.board,{cell:'[data-square]',attribute:'data-square',image:'.piece'});
     this.layer=document.createElement('div');this.layer.className='effects-layer';this.layer.setAttribute('aria-hidden','true');this.board.parentElement.append(this.layer);
     this.announcement=document.createElement('div');this.announcement.className='game-announcement';this.announcement.setAttribute('aria-hidden','true');document.querySelector('.board-card').append(this.announcement);
     const sound=document.querySelector('#sound');
@@ -28,7 +29,7 @@ export class ArenaMotion {
       (tones[kind]||tones.move).forEach((frequency,i)=>{const osc=this.audio.createOscillator(),gain=this.audio.createGain();osc.type=kind==='capture'?'triangle':'sine';osc.frequency.setValueAtTime(frequency,start+i*.055);osc.frequency.exponentialRampToValueAtTime(frequency*.8,start+i*.055+.12);gain.gain.setValueAtTime(.0001,start+i*.055);gain.gain.exponentialRampToValueAtTime(.045,start+i*.055+.008);gain.gain.exponentialRampToValueAtTime(.0001,start+i*.055+.17);osc.connect(gain);gain.connect(this.audio.destination);osc.start(start+i*.055);osc.stop(start+i*.055+.19)});
     }catch{this.soundEnabled=false;this.updateSoundButton()}
   }
-  snapshot(){const entries=new Map();for(const square of this.board.querySelectorAll('[data-square]')){const piece=square.querySelector('.piece');if(piece)entries.set(square.dataset.square,{src:piece.src,rect:piece.getBoundingClientRect()})}return entries}
+  snapshot(){return this.figures.snapshot()}
   rect(square){return this.board.querySelector(`[data-square="${square}"]`)?.getBoundingClientRect()}
   localRect(rect){const r=this.board.getBoundingClientRect();return {x:rect.left-r.left,y:rect.top-r.top,w:rect.width,h:rect.height}}
   track(node,frames,options){
@@ -38,24 +39,20 @@ export class ArenaMotion {
   hide(piece){if(piece){piece.style.visibility='hidden';this.hidden.add(piece)}}
   show(piece){if(piece){piece.style.visibility='';this.hidden.delete(piece)}}
   ghost(src,rect){const ghost=document.createElement('img');ghost.src=src;ghost.alt='';ghost.className='fx-ghost';const r=this.localRect(rect);Object.assign(ghost.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});this.layer.append(ghost);return ghost}
-  cancel(){this.generation++;for(const a of this.effects)a.cancel();this.effects.clear();for(const node of this.hidden)this.show(node);this.layer.replaceChildren();this.announcement.replaceChildren();this.busy=false;this.dragOrigin=null;this.board.removeAttribute('aria-busy')}
+  cancel(){this.figures.cancel();this.generation++;for(const a of this.effects)a.cancel();this.effects.clear();for(const node of this.hidden)this.show(node);this.layer.replaceChildren();this.announcement.replaceChildren();this.busy=false;this.dragOrigin=null;this.board.removeAttribute('aria-busy')}
   async sequence(task){if(reduced()){this.dragOrigin=null;return}const gen=this.generation;this.busy=true;this.board.setAttribute('aria-busy','true');try{await task()}catch{/* A reset may cancel an in-flight effect. */}finally{if(gen===this.generation){for(const node of this.hidden)this.show(node);this.busy=false;this.board.removeAttribute('aria-busy')}}}
   async slide(before,from,to,{capture=false,portalEntry=null}={}){
     this.sound(portalEntry?'portal':capture?'capture':'move');
     const old=before.get(from),target=this.board.querySelector(`[data-square="${to}"] .piece`);if(!old||!target||reduced()){this.dragOrigin=null;return}
-    const wasDragged=!!this.dragOrigin;
+    if(!portalEntry){const dragOrigin=this.dragOrigin;this.dragOrigin=null;await this.sequence(()=>this.figures.play(before,{type:'move',from,to,capture},{dragOrigin}));return}
     const source=this.dragOrigin?{left:this.dragOrigin.x,top:this.dragOrigin.y,width:old.rect.width,height:old.rect.height}:old.rect;this.dragOrigin=null;
     await this.sequence(async()=>{
-      this.hide(target);const ghost=this.ghost(old.src,source),origin=this.localRect(source),dest=this.localRect(target.getBoundingClientRect());
-      if(capture)this.burst(portalEntry||to,'capture');
-      if(portalEntry){const rect=this.rect(portalEntry),entry=this.localRect(rect),dx=entry.x+(entry.w-origin.w)/2-origin.x,dy=entry.y+(entry.h-origin.h)/2-origin.y;
-        await this.track(ghost,[{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(1.05)`,offset:.65,opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.05) rotate(35deg)`,opacity:0}],{duration:420}).finished;
-        this.burst(portalEntry,'portal');this.burst(to,'portal');this.announce('Durchs Portal',`${portalEntry} · ${to}`,'portal');
-        target.animate([{opacity:0,transform:'scale(.1) rotate(-25deg)',filter:'blur(8px)'},{opacity:1,transform:'scale(1.12)',filter:'blur(0)'},{opacity:1,transform:'scale(1)'}],{duration:420,easing:ease});this.show(target);
-      }else{
-        const dx=dest.x-origin.x,dy=dest.y-origin.y;
-        await this.track(ghost,[{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.55}px,${dy*.55-8}px) scale(1.09)`,offset:.55},{transform:`translate(${dx}px,${dy}px) scale(1)`}],{duration:wasDragged?140:280}).finished;this.show(target);this.ring(to,'land');
-      }
+      this.hide(target);const ghost=this.ghost(old.src,source),origin=this.localRect(source);
+      if(capture)this.burst(portalEntry,'capture');
+      const rect=this.rect(portalEntry),entry=this.localRect(rect),dx=entry.x+(entry.w-origin.w)/2-origin.x,dy=entry.y+(entry.h-origin.h)/2-origin.y;
+      await this.track(ghost,[{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(1.05)`,offset:.65,opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.05) rotate(35deg)`,opacity:0}],{duration:420}).finished;
+      this.burst(portalEntry,'portal');this.burst(to,'portal');this.announce('Durchs Portal',`${portalEntry} · ${to}`,'portal');
+      target.animate([{opacity:0,transform:'scale(.1) rotate(-25deg)',filter:'blur(8px)'},{opacity:1,transform:'scale(1.12)',filter:'blur(0)'},{opacity:1,transform:'scale(1)'}],{duration:420,easing:ease});this.show(target);
     });
   }
   async teleport(before,from,to){
