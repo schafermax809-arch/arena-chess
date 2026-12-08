@@ -5,9 +5,11 @@ export class AtomicEffects{
     this.stage=document.createElement('div');this.stage.className='extra-board-stage';board.before(this.stage);this.stage.append(board);
     this.layer=document.createElement('div');this.layer.className='atomic-fx-layer';this.layer.setAttribute('aria-hidden','true');this.stage.append(this.layer);
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    this.reduced.addEventListener('change',()=>this.clear());window.addEventListener('resize',()=>this.clear(),{passive:true});
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.clear()});
+    this.listeners=new AbortController();const signal=this.listeners.signal;
+    this.reduced.addEventListener('change',()=>this.clear(),{signal});window.addEventListener('resize',()=>this.clear(),{passive:true,signal});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.clear()},{signal});
   }
+  destroy(){this.clear();this.listeners.abort()}
   snapshot(){return new Map([...this.board.querySelectorAll(`[${this.cellAttribute}] img`)].map(img=>[img.parentElement.getAttribute(this.cellAttribute),{src:img.getAttribute('src'),rect:img.getBoundingClientRect()}]))}
   clear(){for(const timer of this.timers)clearTimeout(timer);this.timers.clear();for(const animation of this.animations)animation.cancel();this.animations.clear();for(const cell of this.marked)cell.classList.remove('atomic-hit','atomic-survivor');this.marked.clear();this.layer.replaceChildren()}
   later(callback,delay){const timer=setTimeout(()=>{this.timers.delete(timer);callback()},delay);this.timers.add(timer)}

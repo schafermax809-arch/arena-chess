@@ -1,4 +1,4 @@
-import {PieceMotion} from './piece-motion.js';
+import {PieceMotion} from './piece-motion.js?v=review-1';
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease='cubic-bezier(.22,.8,.25,1)';
 const tones={move:[360,290],capture:[180,110],atomic:[80,55,35],teleport:[240,480,720],swap:[420,560],recall:[330,440,660],scan:[520,650],portal:[280,420,630],start:[330,440,550]};

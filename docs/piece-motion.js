@@ -23,10 +23,12 @@ export class PieceMotion{
   constructor(board,{cell='[data-square]',attribute='data-square',image='img'}={}){
     Object.assign(this,{board,cell,attribute,image});this.jobs=new Set();this.animations=new Set();this.layers=new Set();this.generation=0;
     board.classList.add('piece-motion-enabled');this.reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    this.reduced.addEventListener('change',()=>this.cancel());window.addEventListener('resize',()=>this.cancel(),{passive:true});
-    window.addEventListener('scroll',e=>{if(e.target===document||e.target===window||e.target instanceof Element&&e.target.contains(board))this.cancel()},{passive:true,capture:true});
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.cancel()});
+    this.listeners=new AbortController();const signal=this.listeners.signal;
+    this.reduced.addEventListener('change',()=>this.cancel(),{signal});window.addEventListener('resize',()=>this.cancel(),{passive:true,signal});
+    window.addEventListener('scroll',e=>{if(e.target===document||e.target===window||e.target instanceof Element&&e.target.contains(board))this.cancel()},{passive:true,capture:true,signal});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.cancel()},{signal});
   }
+  destroy(){this.cancel();this.listeners.abort()}
   at(square){return [...this.board.querySelectorAll(this.cell)].find(cell=>cell.getAttribute(this.attribute)===square)?.querySelector(this.image)}
   snapshot(){
     const pieces=new Map();for(const cell of this.board.querySelectorAll(this.cell)){const node=cell.querySelector(this.image);if(!node)continue;
@@ -41,7 +43,7 @@ export class PieceMotion{
     for(let node=this.board.parentElement;node&&node!==document.body;node=node.parentElement){const css=getComputedStyle(node),b=node.getBoundingClientRect();if(/auto|scroll|hidden|clip/.test(css.overflowX)){left=Math.max(left,b.left);right=Math.min(right,b.right)}if(/auto|scroll|hidden|clip/.test(css.overflowY)){top=Math.max(top,b.top);bottom=Math.min(bottom,b.bottom)}}
     return {left,top,width:Math.max(0,right-left),height:Math.max(0,bottom-top)};
   }
-  layer(){const b=this.bounds();if(!b.width||!b.height)return null;const el=document.createElement('div');el.className='piece-motion-layer';el.setAttribute('aria-hidden','true');Object.assign(el.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});const css=getComputedStyle(this.board);el.style.setProperty('--piece-accent',css.getPropertyValue('--extra-accent')||'#819879');document.body.append(el);this.layers.add(el);return {el,b}}
+  layer(){const b=this.bounds();if(!b.width||!b.height)return null;const el=document.createElement('div');el.className='piece-motion-layer';el.setAttribute('aria-hidden','true');Object.assign(el.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});const css=getComputedStyle(this.board);el.style.setProperty('--piece-accent',css.getPropertyValue('--extra-accent')||'#819879');(this.board.closest('dialog')||document.body).append(el);this.layers.add(el);return {el,b}}
   ghost(layer,p,rect=p.rect,className='figure-travel'){const img=document.createElement('img');img.className=className;img.src=p.src;img.alt='';Object.assign(img.style,{left:rect.left-layer.b.left+'px',top:rect.top-layer.b.top+'px',width:rect.width+'px',height:rect.height+'px'});layer.el.append(img);return img}
   animate(node,frames,options){const a=node.animate(frames,{fill:'both',...options});this.animations.add(a);a.finished.then(()=>this.animations.delete(a),()=>{});return a.finished}
   async travel(layer,before,from,to,{dragOrigin,capture=false,drop=false}={}){

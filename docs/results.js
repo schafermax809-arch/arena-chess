@@ -1,4 +1,5 @@
 import {modeName} from './mode-names.js?v=party-2';
+import {openReplay} from './replay.js?v=review-1';
 import {teamMode} from './party-modes.js?v=party-2';
 import {renderRematch} from './match-tools.js?v=party-2';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -29,8 +30,8 @@ export class MatchResults{
     this.state=state;this.room=room;const outcome=matchOutcome(state);this.outcome=outcome;
     if(!outcome){this.reset();return}
     this.view.dataset.matchOutcome=outcome.kind;this.banner.hidden=false;
-    const key=JSON.stringify([state.room,state.round,outcome.kind,outcome.title,state.ended]);
-    if(this.bannerKey!==key){this.bannerKey=key;this.banner.dataset.outcome=outcome.kind;this.banner.innerHTML=`${emblem(outcome.kind)}<div><span class="result-label">${outcome.label}</span><strong>${esc(outcome.title)}</strong><p>${esc(outcome.reason)}</p></div>${state.phase==='finished'?'<button type="button" class="subtle-button" data-result-details>Ergebnis ansehen</button>':''}`;this.banner.querySelector('[data-result-details]')?.addEventListener('click',()=>this.show(key))}
+    const key=JSON.stringify([state.room,state.round,outcome.kind,outcome.title,state.ended,state.replay?.frames.length]);
+    if(this.bannerKey!==key){this.bannerKey=key;this.banner.dataset.outcome=outcome.kind;this.banner.innerHTML=`${emblem(outcome.kind)}<div><span class="result-label">${outcome.label}</span><strong>${esc(outcome.title)}</strong><p>${esc(outcome.reason)}</p></div>${state.phase==='finished'?'<button type="button" class="subtle-button" data-result-details>Ergebnis ansehen</button>':''}${state.replay?'<button type="button" class="subtle-button" data-result-replay>Partie nachspielen</button>':''}`;this.banner.querySelector('[data-result-details]')?.addEventListener('click',()=>this.show(key));this.banner.querySelector('[data-result-replay]')?.addEventListener('click',()=>openReplay(this.state,this.openModal))}
     for(const row of this.view.querySelectorAll('[data-result-seat]'))row.classList.toggle('match-winner',outcome.winners.includes(row.dataset.resultSeat));
     if(this.ownsModal())this.renderRematch();
     if(state.phase==='finished'&&!this.view.hidden&&this.shownKey!==key&&this.pendingKey!==key){this.pendingKey=key;this.timer=setTimeout(()=>{this.pendingKey=null;if(!this.view.hidden&&this.outcome&&this.state.phase==='finished')this.show(key)},450)}
@@ -39,7 +40,7 @@ export class MatchResults{
     clearTimeout(this.timer);this.pendingKey=null;this.shownKey=key;const o=this.outcome;if(!o)return;
     const confetti=o.kind==='victory'?`<div class="result-confetti" aria-hidden="true">${Array.from({length:24},(_,i)=>`<i style="--i:${i};--x:${(i*37)%100}%;--drift:${(i%2?1:-1)*(12+i%7*9)}px;--delay:${i%6*.07}s"></i>`).join('')}</div>`:'';
     this.openModal(`<section class="match-result-card" data-result-for="${this.view.id}" data-outcome="${o.kind}">${confetti}<div class="result-halo" aria-hidden="true"></div>${emblem(o.kind)}<p class="result-label">${esc(modeName(this.state.mode))} <span aria-hidden="true">/</span> ${o.label}</p><h2 id="match-result-title">${esc(o.title)}</h2><p class="result-reason">${esc(o.reason)}</p>${this.room?'<div class="rematch-panel" data-result-rematch></div>':'<button class="primary" data-result-local-rematch>Rematch</button>'}<button class="text-button" data-result-review>Brett ansehen</button></section>`);
-    const card=this.ownsModal();card.querySelector('[data-result-review]').onclick=()=>this.closeModal();card.querySelector('[data-result-local-rematch]')?.addEventListener('click',()=>this.onRematch());if(this.room&&this.onLobby){card.querySelector('[data-result-review]').insertAdjacentHTML('beforebegin','<button class="subtle-button result-lobby-button" data-result-lobby>Modus wechseln</button>');card.querySelector('[data-result-lobby]').onclick=()=>{this.closeModal();this.onLobby()}}this.renderRematch();
+    const card=this.ownsModal();card.querySelector('[data-result-review]').onclick=()=>this.closeModal();if(this.state.replay){card.querySelector('[data-result-review]').insertAdjacentHTML('beforebegin','<button class="primary" data-result-replay>Partie nachspielen</button>');card.querySelector('[data-result-replay]').onclick=()=>openReplay(this.state,this.openModal)}card.querySelector('[data-result-local-rematch]')?.addEventListener('click',()=>this.onRematch());if(this.room&&this.onLobby){card.querySelector('[data-result-review]').insertAdjacentHTML('beforebegin','<button class="subtle-button result-lobby-button" data-result-lobby>Modus wechseln</button>');card.querySelector('[data-result-lobby]').onclick=()=>{this.closeModal();this.onLobby()}}this.renderRematch();
   }
   renderRematch(){const panel=this.ownsModal()?.querySelector('[data-result-rematch]');if(panel&&this.room)renderRematch(panel,this.state,this.room)}
 }
