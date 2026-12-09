@@ -3,6 +3,7 @@ import {POWERS,freshPowers,readyPower,spendPower,rechargePower,validArmy} from '
 import {MULTI_MODES,isMulti,seatIds,initialMulti,settleMulti,applyMulti} from '../../docs/multiplayer-rules.js';
 import {EXTRA_MODES,isExtra,extraSeats,initialExtra,settleExtra,applyExtra,publicExtra} from '../../docs/extra-rules.js';
 import {applySeatAction} from './lobby-seats.js';
+import {listPings,sendPing} from './pings.js';
 import {startRecording,appendRecording,publicRecording} from '../../docs/recording.js';
 import {modeSize} from '../../docs/mode-names.js';
 import {isParty,publicParty,configureArmy} from '../../docs/party-rules.js';
@@ -240,12 +241,12 @@ async function handleExtraRoom(request,row,operation,db,now,respond){
 export async function handleArena(request,env,{now=Date.now()}={}){
   const origin=request.headers.get('Origin');const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type,X-Arena-Token','Access-Control-Max-Age':'600'};
   if(origin&&ORIGINS.has(origin))headers['Access-Control-Allow-Origin']=origin;
-  const respond=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
+  const respond=async(data,status=200)=>{if(data.room&&data.you){try{data.pings=await listPings(env.DB,data.room,data,data.you,now)}catch{data.pings=[]}}return new Response(JSON.stringify(data),{status,headers})};
   try{
     if(origin&&!ORIGINS.has(origin))fail(403,'Diese Herkunft ist nicht freigegeben.');
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
     const path=new URL(request.url).pathname.replace(/^\/api/,'');
-    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:10,modes:[...MODES],bots:Object.keys(BOT_LEVELS),botVersion:2,replayVersion:1,seatSelection:true,ok:true});
+    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:11,modes:[...MODES],bots:Object.keys(BOT_LEVELS),botVersion:2,replayVersion:1,pingVersion:1,seatSelection:true,ok:true});
     const db=env.DB;if(!db)fail(503,'Der Spielserver wird gerade vorbereitet. Bitte versuche es gleich erneut.');
     if(path==='/rooms'&&request.method==='POST'){
       const body=await readBody(request),token=validToken(body.token),hostHash=await hash(token);
@@ -260,8 +261,13 @@ export async function handleArena(request,env,{now=Date.now()}={}){
       await db.prepare('INSERT INTO arena_rooms (id,host_hash,state,revision,expires_at,seen_w,seen_b) VALUES (?1,?2,?3,0,?4,?5,0)').bind(id,hostHash,JSON.stringify(state),now+TTL,now).run();
       return respond(publicState({id,host_hash:hostHash,guest_hash:null,state:JSON.stringify(state),revision:0,expires_at:now+TTL,seen_w:now,seen_b:0},(state.multi||state.extra)?'p0':'w',now),201);
     }
-    const match=/^\/rooms\/([A-HJ-NP-Z2-9]{10})(?:\/(join|actions))?$/.exec(path);if(!match)fail(404,'Diese Adresse gibt es nicht.');
+    const match=/^\/rooms\/([A-HJ-NP-Z2-9]{10})(?:\/(join|actions|pings))?$/.exec(path);if(!match)fail(404,'Diese Adresse gibt es nicht.');
     const [,id,operation]=match;let row=await load(db,id,now);
+    if(operation==='pings'){
+      if(request.method!=='POST')fail(405,'Diese Methode ist nicht erlaubt.');
+      const state=JSON.parse(row.state),actor=await hash(validToken(request.headers.get('X-Arena-Token'))),seat=seatFor(row,state,actor);if(!seat)fail(403,'Du hast keinen Spielplatz in diesem Raum.');
+      return respond({pings:await sendPing(db,id,state,seat,await readBody(request),now)});
+    }
     if(!operation&&request.method==='GET'&&Object.keys(JSON.parse(row.state).bots||{}).length&&request.headers.get('X-Arena-Token')){
       const actor=await hash(validToken(request.headers.get('X-Arena-Token')));
       for(let attempt=0;attempt<3;attempt++){

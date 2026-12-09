@@ -1,10 +1,11 @@
+import {BoardInput} from './board-input.js?v=input-1';
 import {openIntro,introSeen} from './mode-intro.js?v=review-1';
 import {localRecording} from './recording.js?v=review-1';
 import {initCardTilt} from './card-tilt.js';
 import {visibleOwnMove} from './piece-motion.js?v=review-1';
 import {RoomLobby} from './room-lobby.js?v=review-1';
 import {MatchResults} from './results.js?v=review-1';
-import {ExtraGames} from './extra.js?v=review-1';
+import {ExtraGames} from './extra.js?v=input-1';
 import {materialState,materialHTML,standardPlan,renderRematch,renderPremove,markPremove} from './match-tools.js?v=party-2';
 import {isExtra} from './extra-rules.js?v=party-2';
 import {initHomeScreen,updateHomeScreen} from './home-screen.js?v=party-2';
@@ -13,14 +14,14 @@ import {POWERS,freshPowers,readyPower,spendPower,rechargePower} from './abilitie
 import {FogBoard,powerControls,draftControls} from './duel-views.js';
 import {ArenaMotion} from './motion.js?v=party-2';
 import {OnlineRoom,ONLINE_MODES,createRoom,joinRoom,roomRequest,savedSeat,lastSeat} from './online.js?v=party-2';
-import {Multiplayer} from './multiplayer.js?v=review-1';
+import {Multiplayer} from './multiplayer.js?v=input-1';
 import {applyArenaSkin} from './arena-skins.js';
 import {isMulti} from './multiplayer-rules.js?v=party-2';
 let multiplayer,extraGames,roomLobby;
 const $=s=>document.querySelector(s);
 const motion=new ArenaMotion();
 initCardTilt();
-let drag=null,suppressDragClick=0;
+let boardInput;
 let playLocation='online',onlineRoom=null,onlineState=null,onlineRevision=-1,onlineEventId=null;
 const icon=(name)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 16h.01"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',swap:'<path d="M3 8h17l-4-4M21 16H4l4 4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v7l4 2"/>',undo:'<path d="m8 5-5 5 5 5M3 10h10c9 0 9 10 0 10"/>',flip:'<path d="M5 8a8 8 0 0 1 14-2l2 3M21 4v5h-5M19 16a8 8 0 0 1-14 2l-2-3M3 20v-5h5"/>',restart:'<path d="M20 10a8 8 0 1 0-1 8M20 4v6h-6"/>'}[name]||''}</svg>`;
 for(const [id,name]of Object.entries({help:'help',rules:'info',undo:'undo',flip:'flip',restart:'restart'}))$('#'+id).innerHTML=icon(name);
@@ -64,7 +65,7 @@ function renderBoard(){
   $('#ranks').innerHTML=ranks.map(r=>`<span>${r}</span>`).join('');$('#files').innerHTML=files.map(f=>`<span>${f}</span>`).join('');
   $('#board-cover').hidden=!covered;$('#handoff-title').textContent=`${players[chess.turn()]} ist dran.`;
   applyArenaSkin($('#board'),mode,{energy:abilities[onlineState?.you||chess.turn()].energy});
-  markPremove($('#board'),onlineRoom,'[data-square]',el=>el.dataset.square);motion.figures.refresh();
+  markPremove($('#board'),onlineRoom,'[data-square]',el=>el.dataset.square);motion.figures.refresh();boardInput?.sync();
 }
 function preparingDraft(){return mode==='draft'&&onlineState&&['waiting','drafting'].includes(onlineState.phase)}
 function draftPreviewPiece(square){const color=onlineState.you,back=color==='w'?'1':'8',pawns=color==='w'?'2':'7';if(square[1]===pawns)return {type:'p',color};if(square[1]!==back)return null;if(square[0]==='e')return {type:'k',color};const i='abcdfgh'.indexOf(square[0]);return onlineDraftArmy[i]?{type:onlineDraftArmy[i],color}:null}
@@ -126,7 +127,7 @@ function renderMatchTools(){
 function checkEnd(){const noMoves=mode==='chaos'?!legalMoves().length:chess.moves().length===0;if(noMoves&&chess.isCheck())ended=`${players[chess.turn()==='w'?'b':'w']} gewinnt durch Schachmatt.`;else if(noMoves)ended='Remis durch Patt.';else if(chess.isInsufficientMaterial())ended='Remis: zu wenig Material.';else if(chess.isThreefoldRepetition())ended='Remis durch dreifache Wiederholung.';else if(chess.isDraw())ended='Remis.';if(ended)covered=false}
 function runChaos(){portalIndex=(portalIndex+1)%PORTAL_LAYOUTS.length;chaosText='Die Portale sind gewandert. Plane deinen nächsten Sprung.';actions.push({special:chaosText});notify(chaosText)}
 function afterTurn(){started=true;selected=null;swapFirst=null;swapping=false;targetPower=null;recallType=null;revealed=[];tick=performance.now();if(mode==='chaos'&&plies%6===0)runChaos();checkEnd();if(mode==='fog'&&!ended){covered=true;flipped=chess.turn()==='b'}render();if(mode==='chaos'&&plies%6===0){const generation=motion.generation;setTimeout(()=>{if(inGame&&generation===motion.generation)motion.shift()},900)}}
-function performMove(from,to,promotion='q'){if(onlineRoom){if(canOnlinePlay())onlineRoom.command({type:'move',from,to,promotion});return}const before=motion.snapshot();const variant=mode==='chaos'?legalMoves().find(m=>m.from===from&&m.to===to&&(!m.promotion||m.promotion===promotion)):null;if(mode==='chaos'&&!variant){notify('Dieser Portalzug würde deinen König gefährden.');return}saveSnapshot();let move;try{move=chess.move({from,to,promotion})}catch{snapshots.pop();notify('Dieser Zug ist nicht möglich.');return}if(move.captured)captured[move.color==='w'?'b':'w'].push(move.captured);if(variant?.transported){chess.load(variant.fen);notify(`Portal ${to} → ${variant.exit}`)}if(mode==='powers')rechargePower(abilities[move.color]);plies++;actions.push({number:plies,from:move.from,to:move.to,exit:variant?.exit,san:move.san+(variant?.transported?` ↝ ${variant.exit}`:''),color:move.color});afterTurn();if(!covered)motion.slide(before,from,variant?.exit||to,{capture:!!move.captured,portalEntry:variant?.transported?to:null})}
+function performMove(from,to,promotion='q'){if(onlineRoom){if(canOnlinePlay())return onlineRoom.command({type:'move',from,to,promotion});return}const before=motion.snapshot();const variant=mode==='chaos'?legalMoves().find(m=>m.from===from&&m.to===to&&(!m.promotion||m.promotion===promotion)):null;if(mode==='chaos'&&!variant){notify('Dieser Portalzug würde deinen König gefährden.');return}saveSnapshot();let move;try{move=chess.move({from,to,promotion})}catch{snapshots.pop();notify('Dieser Zug ist nicht möglich.');return}if(move.captured)captured[move.color==='w'?'b':'w'].push(move.captured);if(variant?.transported){chess.load(variant.fen);notify(`Portal ${to} → ${variant.exit}`)}if(mode==='powers')rechargePower(abilities[move.color]);plies++;actions.push({number:plies,from:move.from,to:move.to,exit:variant?.exit,san:move.san+(variant?.transported?` ↝ ${variant.exit}`:''),color:move.color});afterTurn();if(!covered)motion.slide(before,from,variant?.exit||to,{capture:!!move.captured,portalEntry:variant?.transported?to:null})}
 function activatePower(id){if(ended||covered||!readyPower(abilities[onlineState?.you||chess.turn()],id))return;if(onlineRoom&&!canOnlinePlay())return;if(motion.busy)return;if(chess.isCheck()){notify('Im Schach sind Fähigkeiten gesperrt. Schütze zuerst deinen König.');return}const active=id==='swap'?swapping:targetPower===id;swapping=false;targetPower=null;selected=null;swapFirst=null;if(active){render();return}if(id==='swap')swapping=true;else if(['teleport','advance'].includes(id))targetPower=id;else{const options=[...new Set(captured[chess.turn()].filter(t=>['r','b','n'].includes(t)))];openModal(`<p class="eyebrow">WIEDERKEHR · 2 ENERGIE</p><h2>Wer kommt zurück?</h2><p>Wähle einen geschlagenen eigenen Offizier.</p><div class="promotions">${options.map(t=>`<button class="promotion-option" data-recall="${t}" aria-label="${NAMES[t]} zurückholen">${pieceSVG(t,chess.turn())}</button>`).join('')}</div>`);for(const b of document.querySelectorAll('[data-recall]'))b.onclick=()=>{recallType=b.dataset.recall;targetPower='recall';closeModal();render()}}render()}
 function promote(from,to){openModal(`<p class="eyebrow">BAUERNUMWANDLUNG</p><h2>Was wird aus deinem Bauern?</h2><p>Wähle eine Figur.</p><div class="promotions">${['q','r','b','n'].map(p=>`<button class="promotion-option" data-promote="${p}" aria-label="${NAMES[p]}">${pieceSVG(p,chess.turn())}</button>`).join('')}</div>`);for(const b of document.querySelectorAll('[data-promote]'))b.onclick=()=>{closeModal();performMove(from,to,b.dataset.promote)}}
 function chooseSquare(sq){
@@ -145,13 +146,13 @@ function chooseSquare(sq){
   }
   if(swapping){if(!piece||piece.color!==chess.turn()||['k','p'].includes(piece.type)){notify('Wähle einen eigenen Offizier — keinen König oder Bauern.');return}if(swapFirst===sq){swapFirst=null;render();return}if(!swapFirst){swapFirst=sq;render();return}const fen=swapPosition(chess,swapFirst,sq);if(!fen){notify('Dieser Tausch ist nicht möglich. Wähle verschiedene Figuren und schütze deinen König.');return}if(onlineRoom){onlineRoom.command({type:'swap',from:swapFirst,to:sq});return}const before=motion.snapshot(),origin=swapFirst;saveSnapshot();const mover=chess.turn();actions.push({special:`${players[mover]}: Figurentausch ${swapFirst} ↔ ${sq}`});chess.load(fen);spendPower(abilities[mover],'swap');plies++;afterTurn();motion.swap(before,origin,sq);return}
   if(selected===sq){selected=null;renderBoard();return}
-  if(selected){const moves=legalMoves().filter(m=>m.from===selected&&m.to===sq);if(moves.length){if(moves.some(m=>m.promotion))promote(selected,sq);else performMove(selected,sq);return}}
+  if(selected){const moves=legalMoves().filter(m=>m.from===selected&&m.to===sq);if(moves.length){if(moves.some(m=>m.promotion))promote(selected,sq);else return performMove(selected,sq);return}}
   if(piece&&piece.color===chess.turn()){selected=sq;started=true;tick=performance.now();renderBoard()}else{selected=null;renderBoard()}
 }
-$('#board').addEventListener('click',event=>{if(performance.now()-suppressDragClick<400)return;const sq=event.target.closest('[data-square]')?.dataset.square;if(sq)chooseSquare(sq)});
+$('#board').addEventListener('click',event=>{const sq=event.target.closest('[data-square]')?.dataset.square;if(sq)chooseSquare(sq)});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!modal.open&&inGame){onlineRoom?.cancelPremove();selected=null;swapFirst=null;swapping=false;targetPower=null;render()}});
 $('#reveal').onclick=()=>{covered=false;tick=performance.now();render();motion.enter('#board');motion.sound('scan')};
-$('#flip').onclick=()=>{if(covered||motion.busy)return;motion.cancel();flipped=!flipped;renderBoard();motion.enter('#board')};
+$('#flip').onclick=()=>{if(covered||motion.busy)return;cancelDrag();motion.cancel();flipped=!flipped;renderBoard();motion.enter('#board')};
 $('#undo').onclick=()=>{const s=snapshots.pop();if(!s)return;motion.cancel();chess.load(s.fen);clocks=s.clocks;abilities=s.abilities;actions=s.actions;plies=s.plies;started=s.started;chaosText=s.chaosText;portalIndex=s.portalIndex;captured=s.captured;scouts=s.scouts;revealed=s.revealed;targetPower=null;recallType=null;ended=null;selected=null;swapFirst=null;swapping=false;covered=mode==='fog';if(mode==='fog')flipped=chess.turn()==='b';tick=performance.now();render();motion.enter('#board');notify('Letzte Aktion zurückgenommen.')};
 function showRules(ruleMode=inGame?mode:lobbyMode){if(extraGames?.active&&!extraGames.view.hidden){extraGames.rules(extraGames.state.mode);return}if(multiplayer?.active&&!multiplayer.view.hidden){multiplayer.rules(multiplayer.state.mode);return}const m=MODES[ruleMode],online=!!onlineRoom||playLocation==='online',rules=m.rules.map(r=>online&&r.startsWith('Die Uhr startet')?'Online startet die Uhr, sobald beide Spieler beigetreten sind.':online&&ruleMode==='fog'&&r.startsWith('Nach jedem Zug')?'Online sieht jede Seite ihre eigene Ansicht. Verdeckte Figuren bleiben auf dem Server. Die Uhr läuft ohne Übergabepause weiter.':r);if(onlineRoom&&ruleMode==='powers'&&!abilities.w.cooldowns)rules.splice(0,rules.length,'Dieser bestehende Raum verwendet die ursprünglichen Fähigkeiten: 3 Energie, jede Fähigkeit einmal pro Partie. Neue Räume verwenden aufladbare Energie, Abklingzeiten und Vorstoß.');openModal(`<p class="eyebrow">DIE SPIELREGELN</p><h2>${m.name}</h2><ul>${rules.map(r=>`<li>${r}</li>`).join('')}</ul><p class="modal-note">Alle 27 Modi sind online spielbar. Online laufen die Uhren auch im Menü und bei Verbindungsabbrüchen weiter. Im Draft beginnt die Spielzeit erst nach beiden bestätigten Armeen.</p><button class="primary" id="understood">Alles klar</button>`);$('#understood').onclick=closeModal}
 $('#rules').onclick=()=>showRules();$('#help').onclick=()=>showRules();
@@ -177,37 +178,10 @@ function showModeMenu(){if(inGame||(roomLobby?.active&&!roomLobby.view.hidden)||
 $('#nav-modes').onclick=showModeMenu;$('#choose-mode').onclick=showModeMenu;
 $('.wordmark').onclick=e=>{e.preventDefault();showHome()};for(const button of document.querySelectorAll('[data-time]'))button.onclick=()=>{lobbyDuration=+button.dataset.time;renderLobby()};
 setInterval(()=>{const now=performance.now(),elapsed=(now-tick)/1000;tick=now;if(onlineRoom&&onlineState){clocks=onlineRoom.clocks();renderClocks();return}if(!inGame||!started||ended||covered||modal.open)return;const side=chess.turn();clocks[side]=Math.max(0,clocks[side]-elapsed);renderClocks();if(clocks[side]<=0){ended=chess.isInsufficientMaterial()?'Remis nach Zeitablauf.':`${players[side==='w'?'b':'w']} gewinnt auf Zeit.`;selected=null;swapping=false;targetPower=null;render()}},100);
-function cancelDrag(){
-  if(drag){drag.ghost?.remove();const image=$(`[data-square="${drag.from}"] .piece`);if(image)image.style.visibility='';try{if($('#board').hasPointerCapture(drag.pointerId))$('#board').releasePointerCapture(drag.pointerId)}catch{}drag=null}
-  $('#board').classList.remove('is-dragging');motion.dragOrigin=null;
-}
-$('#board').addEventListener('pointerdown',event=>{
-  if(event.button!==0||motion.busy||covered||ended||swapping||targetPower||(onlineRoom&&!canOnlinePlay()&&!onlineRoom.canQueue))return;
-  const square=event.target.closest('[data-square]'),from=square?.dataset.square,piece=from?chess.get(from):null;
-  if(!piece||piece.color!==(onlineState?.you||chess.turn()))return;
-  drag={from,pointerId:event.pointerId,x:event.clientX,y:event.clientY,active:false,ghost:null};
-});
-$('#board').addEventListener('pointermove',event=>{
-  if(!drag||event.pointerId!==drag.pointerId)return;
-  if(!drag.active&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<6)return;
-  event.preventDefault();
-  if(!drag.active){
-    drag.active=true;selected=drag.from;started=true;tick=performance.now();renderBoard();
-    const piece=$(`[data-square="${drag.from}"] .piece`),rect=piece.getBoundingClientRect();
-    drag.width=rect.width;drag.height=rect.height;drag.ghost=piece.cloneNode();drag.ghost.className='drag-piece';drag.ghost.setAttribute('aria-hidden','true');Object.assign(drag.ghost.style,{width:rect.width+'px',height:rect.height+'px'});document.body.append(drag.ghost);piece.style.visibility='hidden';$('#board').classList.add('is-dragging');
-    try{$('#board').setPointerCapture(event.pointerId)}catch{}
-  }
-  drag.ghost.style.left=event.clientX-drag.width/2+'px';drag.ghost.style.top=event.clientY-drag.height/2+'px';
-},{passive:false});
-$('#board').addEventListener('pointerup',event=>{
-  if(!drag||event.pointerId!==drag.pointerId)return;
-  if(!drag.active){drag=null;return}
-  suppressDragClick=performance.now();const destination=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-square]')?.dataset.square;
-  const rect=drag.ghost.getBoundingClientRect();cancelDrag();
-  if(destination){motion.dragOrigin={x:rect.left,y:rect.top};const count=plies;chooseSquare(destination);if(count===plies&&!onlineRoom?.busy)motion.dragOrigin=null}else{selected=null;renderBoard()}
-});
-$('#board').addEventListener('contextmenu',event=>{event.preventDefault();selected=null;onlineRoom?.cancelPremove();renderBoard()});
-$('#board').addEventListener('pointercancel',()=>{cancelDrag();selected=null;renderBoard()});
+function cancelDrag(){boardInput?.cancel();motion.dragOrigin=null}
+boardInput=new BoardInput($('#board'),{cell:'[data-square]',attribute:'data-square',image:'.piece',enabled:()=>inGame&&!covered&&!ended&&!motion.busy&&!preparingDraft(),context:()=>mode+':'+(onlineState?.round||1)+':'+flipped,piece:at=>chess.get(at),canDrag:at=>!swapping&&!targetPower&&(!onlineRoom||canOnlinePlay()||onlineRoom.canQueue)&&chess.get(at)?.color===(onlineState?.you||chess.turn()),targets:at=>onlineRoom?.canQueue?standardPlan(at,chess.get(at)):legalMoves().filter(m=>m.from===at).map(m=>m.to),select:at=>{selected=at;started=true;tick=performance.now();renderBoard()},drop:(from,to,origin)=>{selected=from;motion.dragOrigin=origin;const result=chooseSquare(to);if(!onlineRoom?.busy)motion.dragOrigin=null;return result}});
+$('#board').addEventListener('contextmenu',event=>{event.preventDefault();cancelDrag();selected=null;onlineRoom?.cancelPremove();renderBoard()});
+$('.board-wrap').insertAdjacentHTML('afterend','<p class="board-input-help">Figur ziehen oder Start und Ziel anklicken. Pfeiltasten bewegen den Fokus, Enter wählt ein Feld.</p>');
 function canOnlinePlay(){return !!onlineRoom&&onlineRoom.connected&&!onlineRoom.busy&&onlineState?.phase==='playing'&&onlineState.turn===onlineState.you}
 function resetPlayerRows(blackBottom=false){
   const card=$('.board-card'),wrap=$('.board-wrap'),toolbar=$('.board-toolbar'),white=$('#white-player'),black=$('#black-player');

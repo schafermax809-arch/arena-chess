@@ -4,6 +4,10 @@ Eine ruhige Schacharena mit 27 Spielmodi, animierten Zügen, bewegten Portalen u
 
 **[Arena spielen](https://schafermax809-arch.github.io/arena-chess/)**
 
+Team-Pings markieren Angriff, Hilfe oder einen Zugvorschlag per Pfeil. Sie erscheinen acht Sekunden lang nur im eigenen Team, in Bughouse auch auf dem Partnerbrett. Wähle einen Ping über dem Brett oder halte Shift beim Klicken und Ziehen. Pings ändern weder Spielzüge noch Uhren und erscheinen nicht im Replay.
+
+Alle Bretter unterstützen Figurenziehen mit Maus und Touch, eine Zielvorschau sowie die bestehende Auswahl per Klick. Premoves funktionieren auch beim Ziehen. Esc, Rechtsklick oder Loslassen außerhalb eines gültigen Zielfelds brechen die Geste ab. Pfeiltasten bewegen den Feldfokus auch auf gedrehten und dreiseitigen Brettern.
+
 Neue Räume öffnen zuerst eine gemeinsame **Lobby**. Alle können einen Modus und die Bedenkzeit vorschlagen; ein Wechsel braucht die Zustimmung aller anwesenden Personen. Danach starten alle über „Bereit zum Spielen“. Nach einer Partie führt „Modus wechseln“ zurück zur Lobby. Raumcode, Einladungslink und Zugangsschlüssel bleiben erhalten. Modi mit mehr Plätzen warten auf zusätzliche Teilnehmer. Für einen kleineren Modus können Personen den Raum verlassen und später über denselben Link wieder beitreten. Während einer laufenden Partie ist kein Moduswechsel möglich.
 
 Unter **Teams und Plätze** lässt sich vor dem Start ein freier Platz übernehmen oder direkt mit einem Bot tauschen. Ein Menschentausch braucht die Zustimmung der angefragten Person; Anfragen lassen sich ablehnen oder zurückziehen. Team, Farbe und Spellbound-Rolle folgen dem gewählten Platz. Namen, Zugangsschlüssel und Bot-Stufen bleiben beim jeweiligen Teilnehmer, die Team-Draft-Aufstellung bleibt beim Platz. Jeder Wechsel setzt die menschliche Bereitschaft zurück. Raumcode und Wiederbeitritt bleiben erhalten.
