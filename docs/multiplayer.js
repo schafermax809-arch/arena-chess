@@ -4,7 +4,7 @@ import {isParty,teamMode,sharedMode,teamOf,PARTY_MODES} from './party-modes.js?v
 import {AtomicEffects} from './atomic-fx.js?v=review-1';
 import {PieceMotion} from './piece-motion.js?v=review-1';
 import {BoardInput} from './board-input.js?v=input-1';
-import {TeamPings} from './team-pings.js?v=input-1';
+import {TeamPings} from './team-pings.js?v=bot-3';
 import {multiLabel} from './multiplayer-rules.js?v=party-2';
 import {isThreeBoard,THREE_LAYOUTS,THREE_RULES} from './three-rules.js';
 import {threeBoardMarkup} from './three-view.js';
@@ -13,7 +13,7 @@ import {MULTI_MODES,SEAT_NAMES,PIECE_NAMES,SEATS,seatIds,validCell,cell,label,mu
 import {hexCells,hexRotate,hexLabel,isHex} from './hex-rules.js';
 import {armyColor,seatName} from './multiplayer-colors.js?v=party-2';
 import {applyArenaSkin,arenaCamp,hexCamp} from './arena-skins.js?v=party-2';
-import {OnlineRoom,createRoom,joinRoom,lastSeat} from './online.js?v=party-2';
+import {OnlineRoom,createRoom,joinRoom,lastSeat} from './online.js?v=bot-3';
 import {materialState,materialHTML,multiPlan,renderRematch,renderPremove,markPremove} from './match-tools.js?v=party-2';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const time=value=>{const n=Math.max(0,Math.ceil(value));return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`};

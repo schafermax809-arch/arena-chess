@@ -7,7 +7,9 @@ import {readyPower} from '../../docs/abilities.js';
 import {BOT_LEVELS} from '../../docs/bot-config.js';
 import {openingScore,multiOpeningScore} from './bot-opening.js';
 import {isParty} from '../../docs/party-modes.js';
-import {partyBot} from './party-bots.js';
+import {partyCandidates} from './party-bots.js';
+import {tacticalChoice,BOT_VERSION} from './bot-tactics.js';
+export {BOT_VERSION} from './bot-tactics.js';
 
 const value={p:100,n:320,b:330,r:500,q:900,k:20000},other=c=>c==='w'?'b':'w';
 const coords=at=>[at.charCodeAt(0)-97,Number(at[1])-1],square=(x,y)=>String.fromCharCode(97+x)+(y+1);
@@ -57,7 +59,7 @@ function multiBot(s,seat,level,random){
     if(multiAttacks(next,seat).has(to))candidate.score-=value[p.type]*.6;
     if(p.type!=='k'){const threats=multiMoves(next,to).map(at=>next.multi.board[at]).filter(q=>q&&!friendly(s.mode,q.owner,seat)).map(q=>value[q.type]).sort((a,b)=>b-a);candidate.score+=(threats[1]||0)*.18}
   }
-  return choose(scored,level,random);
+  return scored;
 }
 
 function evaluate(s,seat,action,board,after,color,level){
@@ -104,13 +106,13 @@ function powerOptions(s,c,color){
   return out.sort((a,b)=>b.priority-a.priority).slice(0,3).flatMap(({action})=>{const fen=action.type==='swap'?swapPosition(c,action.from,action.to):powerPosition(c,action.type,action.from,action.to,action.piece);return fen?[{action,after:piecesOf(new Chess(fen))}]:[]});
 }
 
-/** Bounded static/tactical evaluation, not an Elo-rated chess engine. No opponent secrets are scored. */
-export function chooseBotAction(s,seat,now,{random=Math.random}={}){
+/** Rule-aware tactical search and position-matched openings. Not Elo rated. */
+export function chooseBotAction(s,seat,now,{random=Math.random,fast=false}={}){
   const level=s.bots?.[seat]?.level||'medium';
   if(s.phase==='drafting'&&s.mode==='draft'&&!s.draft[seat])return {type:'draft',army:level==='easy'?['n','b','r','q','n','b','r']:level==='hard'?['r','n','b','q','b','n','r']:['b','n','r','q','n','r','b']};
   if(s.phase!=='playing')return null;
-  if(isParty(s.mode))return partyBot(s,seat,level,random);
-  if(s.multi)return multiBot(s,seat,level,random);
+  if(isParty(s.mode)){const scored=partyCandidates(s,seat,level);return fast?choose(scored,level,random):tacticalChoice(s,seat,scored,level,now,random)}
+  if(s.multi){const scored=multiBot(s,seat,level,random);return fast?choose(scored,level,random):tacticalChoice(s,seat,scored,level,now,random)}
   let actions,board,color,c;
   if(s.extra){const info=extraSeat(s.mode,seat);color=info.color;board=extraPieces(s,info.board);actions=extraLegal(s,seat,now)}
   else {color=seat;c=new Chess(s.fen);board=piecesOf(c);actions=s.mode==='chaos'?portalMoves(c,PORTAL_LAYOUTS[s.portalIndex]).map(m=>({...m,type:'move'})):c.moves({verbose:true}).map(m=>({type:'move',from:m.from,to:m.to,...(m.promotion?{promotion:m.promotion}:{}),san:m.san}));}
@@ -118,12 +120,12 @@ export function chooseBotAction(s,seat,now,{random=Math.random}={}){
   const scored=actions.map(action=>{
     const after=s.extra?.boards.A.pieces?extraOutcome(board,action,s.mode,s.extra.ring).pieces:s.mode==='chaos'&&action.transported?piecesOf(new Chess(action.fen)):afterMove(board,action,color);
     if(visible)for(const at of Object.keys(after))if(after[at].color!==color&&!visible.has(at))delete after[at];
-    let score=evaluate(s,seat,action,board,after,color,level);if(action.san?.endsWith('#'))score+=100000;else if(action.san?.includes('+'))score+=level==='hard'?40:15;if(s.mode==='chaos'&&action.transported)score+=12;
+    let score=evaluate(s,seat,action,board,after,color,level);if(s.mode!=='fog'){if(action.san?.endsWith('#'))score+=100000;else if(action.san?.includes('+'))score+=level==='hard'?40:15;}if(s.mode==='chaos'&&action.transported)score+=12;
     if(s.actions.slice(-4).some(a=>a.color===seat&&a.from===action.to&&a.to===action.from))score-=30;
     const {san,fen,transported,exit,captured,flags,piece,...clean}=action;return {action:{...clean,...(action.type==='drop'?{piece}: {})},score};
   });
   if(s.mode==='powers'&&level!=='easy')for(const option of powerOptions(s,c,color))scored.push({action:option.action,score:evaluate(s,seat,option.action,board,option.after,color,level)+(option.action.type==='recall'?value[option.action.piece]*.65-60:-15)});
-  return choose(scored,level,random);
+  return fast?choose(scored,level,random):tacticalChoice(s,seat,scored,level,now,random);
 }
 export function activeBotSeats(s){if(s.phase==='drafting')return Object.keys(s.bots||{}).filter(id=>!s.draft[id]);if(s.phase!=='playing')return [];return (s.extra?extraActive(s):[s.turn]).filter(id=>s.bots?.[id])}
 export function syncBotTimers(s,now){

@@ -1,3 +1,6 @@
+import {clientBotMode,newBotJob,validBotJob,publicBotJob} from './bot-jobs.js';
+import {applyAction,restoreChess} from './duel-rules.js';
+export {applyAction} from './duel-rules.js';
 import {Chess,swapPosition,powerPosition,portalMoves,PORTAL_LAYOUTS,draftFen,visibleSquares,scanSquares} from './rules.js';
 import {POWERS,freshPowers,readyPower,spendPower,rechargePower,validArmy} from '../../docs/abilities.js';
 import {MULTI_MODES,isMulti,seatIds,initialMulti,settleMulti,applyMulti} from '../../docs/multiplayer-rules.js';
@@ -9,7 +12,7 @@ import {modeSize} from '../../docs/mode-names.js';
 import {isParty,publicParty,configureArmy} from '../../docs/party-rules.js';
 import {THREE_LAYOUTS} from '../../docs/three-rules.js';
 import {BOT_LEVELS,botName} from '../../docs/bot-config.js';
-import {chooseBotAction,activeBotSeats,syncBotTimers} from './bots.js';
+import {chooseBotAction,activeBotSeats,syncBotTimers,BOT_VERSION} from './bots.js';
 const MODES=new Set(['classic','powers','chaos','draft','fog',...Object.keys(MULTI_MODES),...Object.keys(EXTRA_MODES)]);
 const ORIGINS=new Set(['https://schafermax809-arch.github.io','http://127.0.0.1:4175','http://localhost:4175']);
 const TTL=86400000;
@@ -111,51 +114,7 @@ function initialState(name,mode,duration,geometry,powersVersion){if(isExtra(mode
 export function settleClock(state,now){startRecording(state);const changed=settleGameClock(state,now);if(changed)appendRecording(state);return changed}
 function applyRecorded(s,seat,action,id,now){startRecording(s);if(s.extra)applyExtra(s,seat,action,id,now);else if(s.multi)applyMulti(s,seat,action,id,now);else applyAction(s,seat,action,id,now);if(s.recording)appendRecording(s);else startRecording(s)}
 function settleGameClock(state,now){if(state.extra)return settleExtra(state,now);if(state.multi)return settleMulti(state,now);if(state.phase!=='playing'||!state.turnStartedAt)return false;const elapsed=Math.max(0,now-state.turnStartedAt)/1000;state.clocks[state.turn]=Math.max(0,state.clocks[state.turn]-elapsed);state.turnStartedAt=now;if(state.clocks[state.turn]===0){const chess=restoreChess(state);state.phase='finished';state.winner=chess.isInsufficientMaterial()?null:opposite(state.turn);state.ended=state.winner?`${state.players[state.winner]} gewinnt auf Zeit.`:'Remis nach Zeitablauf.';state.lastEvent={type:'timeout',id:crypto.randomUUID()};return true}return false}
-function restoreChess(s){const c=new Chess(s.baseFen);for(const move of s.moves)c.move(move);return c}
-function finish(s,c){const noMoves=s.mode==='chaos'?!portalMoves(c,PORTAL_LAYOUTS[s.portalIndex]).length:!c.moves().length;if(noMoves){if(c.isCheck()){s.winner=opposite(c.turn());s.ended=`${s.players[s.winner]} gewinnt durch Schachmatt.`}else s.ended='Remis durch Patt.'}else if(c.isInsufficientMaterial())s.ended='Remis: zu wenig Material.';else if(c.isThreefoldRepetition())s.ended='Remis durch dreifache Wiederholung.';else if(c.isDraw())s.ended='Remis.';if(s.ended)s.phase='finished'}
-export function applyAction(s,color,action,id,now){
-  if(action?.type==='draft'){
-    if(s.mode!=='draft'||!['waiting','drafting'].includes(s.phase)||s.draft[color])fail(409,'Deine Armee kann jetzt nicht mehr geändert werden.');
-    if(!validArmy(action.army))fail(400,'Wähle sieben Offiziere mit höchstens 31 Punkten.');
-    s.draft[color]=[...action.army];s.lastEvent={id,type:'draft',color};
-    if(s.players.b&&s.draft.w&&s.draft.b){s.fen=draftFen(s.draft.w,s.draft.b);s.baseFen=s.fen;s.moves=[];s.phase='playing';s.turnStartedAt=now;s.lastEvent={id,type:'start'}}
-    return;
-  }
-  if(s.phase!=='playing')fail(409,s.phase==='waiting'?'Dein Gegenüber ist noch nicht beigetreten.':'Diese Partie ist beendet.');
-  if(action?.type==='resign'){s.phase='finished';s.winner=opposite(color);s.ended=`${s.players[s.winner]} gewinnt durch Aufgabe.`;s.lastEvent={id,type:'resign',color};return}
-  if(s.turn!==color)fail(409,'Dein Gegenüber ist am Zug.');
-  const c=restoreChess(s);let event;
-  if(action?.type==='scan'){
-    if(s.mode!=='fog'||!s.scouts[color]||!square(action.to))fail(400,'Diese Aufklärung ist nicht verfügbar.');
-    s.scouts[color]=false;s.revealed[color]=scanSquares(action.to);s.lastEvent={id,type:'scan',to:action.to,color};return;
-  }
-  if(action?.type==='move'){
-    if(!square(action.from)||!square(action.to)||!['q','r','b','n'].includes(action.promotion||'q'))fail(400,'Dieser Zug ist ungültig.');
-    let variant=null;if(s.mode==='chaos'){variant=portalMoves(c,PORTAL_LAYOUTS[s.portalIndex]).find(m=>m.from===action.from&&m.to===action.to&&(!m.promotion||m.promotion===(action.promotion||'q')));if(!variant)fail(400,'Dieser Portalzug ist nicht möglich.')}
-    let move;try{move=c.move({from:action.from,to:action.to,promotion:action.promotion||'q'})}catch{fail(400,'Dieser Zug ist nicht möglich.')}
-    if(move.captured)s.captured[opposite(color)].push(move.captured);
-    s.moves.push(move.san);if(variant?.transported){c.load(variant.fen);s.baseFen=c.fen();s.moves=[]}
-    s.plies++;s.actions.push({number:s.plies,from:move.from,to:move.to,exit:variant?.exit,san:move.san+(variant?.transported?` ↝ ${variant.exit}`:''),color});
-    event={id,type:'move',from:move.from,to:move.to,exit:variant?.exit,portalEntry:variant?.transported?move.to:null,capture:!!move.captured,color};
-    if(s.mode==='powers')rechargePower(s.abilities[color]);
-  }else if(Object.hasOwn(POWERS,action?.type||'')){
-    const type=action.type,ability=s.abilities[color];
-    if(s.mode!=='powers'||!readyPower(ability,type))fail(400,'Diese Fähigkeit steht dir nicht zur Verfügung.');
-    if(!square(action.to)||(type!=='recall'&&!square(action.from)))fail(400,'Wähle gültige Felder.');
-    if(type==='recall'&&!s.captured[color].includes(action.piece))fail(400,'Diese Figur wurde nicht geschlagen.');
-    const fen=type==='swap'?swapPosition(c,action.from,action.to):powerPosition(c,type,action.from,action.to,action.piece);
-    if(!fen)fail(400,'Dieser Spezialzug ist nicht möglich. Dein König muss geschützt bleiben.');
-    if(type==='recall')s.captured[color].splice(s.captured[color].indexOf(action.piece),1);
-    c.load(fen);s.baseFen=fen;s.moves=[];spendPower(ability,type);s.plies++;
-    s.actions.push({special:`${s.players[color]}: ${POWERS[type].name} ${type==='swap'?`${action.from} ↔ ${action.to}`:type==='recall'?`auf ${action.to}`:`${action.from} → ${action.to}`}`});
-    event={id,type,from:action.from,to:action.to,color};
-  }else fail(400,'Diese Aktion wird nicht unterstützt.');
-  s.fen=c.fen();s.turn=c.turn();s.turnStartedAt=now;
-  if(s.mode==='fog')s.revealed[color]=[];
-  if(s.mode==='chaos'&&s.plies%6===0){s.portalIndex=(s.portalIndex+1)%PORTAL_LAYOUTS.length;s.actions.push({special:'Die Portale sind gewandert.'});event.portalShift=true}
-  s.lastEvent=event;finish(s,c);
-  if(s.plies>=600&&!s.ended){s.phase='finished';s.ended='Remis nach 600 Zügen.'}
-}
+
 function publicState(row,color,now){
   const s=JSON.parse(row.state);settleClock(s,now);
   if(s.extra)return {room:row.id,you:color,revision:row.revision,expiresAt:row.expires_at,serverNow:now,round:s.round||1,rematch:s.rematch||null,...lobbyFields(s),...publicExtra(s,color)};
@@ -246,7 +205,7 @@ export async function handleArena(request,env,{now=Date.now()}={}){
     if(origin&&!ORIGINS.has(origin))fail(403,'Diese Herkunft ist nicht freigegeben.');
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
     const path=new URL(request.url).pathname.replace(/^\/api/,'');
-    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:11,modes:[...MODES],bots:Object.keys(BOT_LEVELS),botVersion:2,replayVersion:1,pingVersion:1,seatSelection:true,ok:true});
+    if(request.method==='GET'&&(path==='/'||path==='/health'))return respond({service:'arena-rooms',version:12,modes:[...MODES],bots:Object.keys(BOT_LEVELS),botVersion:BOT_VERSION,openingBookVersion:1,replayVersion:1,pingVersion:1,seatSelection:true,ok:true});
     const db=env.DB;if(!db)fail(503,'Der Spielserver wird gerade vorbereitet. Bitte versuche es gleich erneut.');
     if(path==='/rooms'&&request.method==='POST'){
       const body=await readBody(request),token=validToken(body.token),hostHash=await hash(token);
@@ -261,15 +220,24 @@ export async function handleArena(request,env,{now=Date.now()}={}){
       await db.prepare('INSERT INTO arena_rooms (id,host_hash,state,revision,expires_at,seen_w,seen_b) VALUES (?1,?2,?3,0,?4,?5,0)').bind(id,hostHash,JSON.stringify(state),now+TTL,now).run();
       return respond(publicState({id,host_hash:hostHash,guest_hash:null,state:JSON.stringify(state),revision:0,expires_at:now+TTL,seen_w:now,seen_b:0},(state.multi||state.extra)?'p0':'w',now),201);
     }
-    const match=/^\/rooms\/([A-HJ-NP-Z2-9]{10})(?:\/(join|actions|pings))?$/.exec(path);if(!match)fail(404,'Diese Adresse gibt es nicht.');
+    const match=/^\/rooms\/([A-HJ-NP-Z2-9]{10})(?:\/(join|actions|pings|bot-actions))?$/.exec(path);if(!match)fail(404,'Diese Adresse gibt es nicht.');
     const [,id,operation]=match;let row=await load(db,id,now);
+    if(operation==='bot-actions'){
+      if(request.method!=='POST')fail(405,'Diese Methode ist nicht erlaubt.');
+      const state=JSON.parse(row.state),actor=await hash(validToken(request.headers.get('X-Arena-Token'))),seat=seatFor(row,state,actor);if(!seat)fail(403,'Du hast keinen Spielplatz in diesem Raum.');
+      const body=await readBody(request);if(state.botReceipts?.some(r=>r.id===body.id&&r.actor===actor))return respond(publicState(row,seat,now));
+      const plan=state.botPlan;if(!validBotJob(state,row,now)||plan.job.id!==body.id||plan.job.actor!==actor)fail(409,'Diese Bot-Berechnung ist nicht mehr aktuell.');
+      checkRound(state,body);if(body.revision!==row.revision||!['move','drop','swap','teleport','recall','advance','shield','freeze','portal','buy','deploy','pass'].includes(body.action?.type))fail(400,'Dieser Bot-Zug ist ungültig.');
+      if(!settleClock(state,now))applyRecorded(state,plan.seat,body.action,body.id,now);
+      state.botReceipts=[...(state.botReceipts||[]),{id:body.id,actor}].slice(-6);delete state.botPlan;delete state.botTimers?.[plan.seat];row=await update(db,row,state,row.guest_hash,now);return respond(publicState(row,seat,now));
+    }
     if(operation==='pings'){
       if(request.method!=='POST')fail(405,'Diese Methode ist nicht erlaubt.');
       const state=JSON.parse(row.state),actor=await hash(validToken(request.headers.get('X-Arena-Token'))),seat=seatFor(row,state,actor);if(!seat)fail(403,'Du hast keinen Spielplatz in diesem Raum.');
       return respond({pings:await sendPing(db,id,state,seat,await readBody(request),now)});
     }
     if(!operation&&request.method==='GET'&&Object.keys(JSON.parse(row.state).bots||{}).length&&request.headers.get('X-Arena-Token')){
-      const actor=await hash(validToken(request.headers.get('X-Arena-Token')));
+      const actor=await hash(validToken(request.headers.get('X-Arena-Token'))),enhanced=new URL(request.url).searchParams.get('bot')==='3';
       for(let attempt=0;attempt<3;attempt++){
         const s=JSON.parse(row.state),seat=seatFor(row,s,actor);if(!seat)fail(403,'Du hast keinen Spielplatz in diesem Raum.');
         if(s.lobby||!['playing','drafting'].includes(s.phase))return respond(publicState(row,seat,now));
@@ -277,15 +245,17 @@ export async function handleArena(request,env,{now=Date.now()}={}){
         if(!expired){syncBotTimers(s,now);const bot=activeBotSeats(s).sort((a,b)=>s.botTimers[a]-s.botTimers[b]).find(id=>s.botTimers[id]<=now);
           if(bot){
             // Separate evaluation and application so each request has a bounded CPU workload.
-            if(s.botPlan?.seat===bot&&s.botPlan.version===2){
+            if(s.botPlan?.job&&validBotJob(s,row,now))return respond({...publicState(row,seat,now),...(enhanced?publicBotJob(s,row,actor,now,publicState):{})});
+            if(enhanced&&clientBotMode(s)){s.botPlan=newBotJob(s,bot,actor,row.revision,now);changed=true}
+            else if(s.botPlan?.seat===bot&&s.botPlan.version===BOT_VERSION&&s.botPlan.action){
               try{const event=crypto.randomUUID(),action=s.botPlan.action;applyRecorded(s,bot,action,event,now);delete s.botTimers[bot]}
               catch(error){if(![400,409].includes(error.status))throw error}
               delete s.botPlan;changed=true;
-            }else {const action=chooseBotAction(s,bot,now);if(action){s.botPlan={seat:bot,action,version:2};changed=true}}
+            }else {const action=chooseBotAction(s,bot,now,{fast:clientBotMode(s)});if(action){s.botPlan={seat:bot,action,version:BOT_VERSION};changed=true}}
           }
         }
         if(!changed)return respond(publicState(row,seat,now));
-        try{row=await update(db,row,s,row.guest_hash,now);return respond(publicState(row,seatFor(row,s,actor),now))}catch(error){if(error.status!==409||attempt===2)throw error;row=await load(db,id,now)}
+        try{row=await update(db,row,s,row.guest_hash,now);return respond({...publicState(row,seatFor(row,s,actor),now),...(enhanced?publicBotJob(s,row,actor,now,publicState):{})})}catch(error){if(error.status!==409||attempt===2)throw error;row=await load(db,id,now)}
       }
     }
     const lobbyResponse=await handleLobby(request,row,operation,db,now,respond);if(lobbyResponse)return lobbyResponse;

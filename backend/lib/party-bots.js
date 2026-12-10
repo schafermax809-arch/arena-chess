@@ -3,7 +3,7 @@ import {canControl,partyOptions,publicParty,fromChess} from '../../docs/party-ru
 import {teamMode,teamOf,sharedMode,MARKET_COST,ZONES} from '../../docs/party-modes.js';
 import {Chess} from '../../docs/vendor/chess.js';
 const values={p:100,n:320,b:330,r:500,q:900,k:30000},distance=(a,b)=>{const[x,y]=a.split(',').map(Number),[u,v]=b.split(',').map(Number);return Math.abs(x-u)+Math.abs(y-v)};
-export function partyBot(s,id,level,random){
+export function partyCandidates(s,id,level){
  const view=s.mode==='fogteams'?{...s,...publicParty(s,id),you:id}:s,board=view.multi.board,same=p=>p&&(p.owner===id||teamMode(s.mode)&&teamOf(p.owner)===teamOf(id)),danger=new Set();
  const relay=s.mode==='relay'?new Chess(s.multi.fen).moves({verbose:true}):null;
  if(relay){const fen=s.multi.fen.split(' ');fen[1]=fen[1]==='w'?'b':'w';fen[3]='-';for(const move of new Chess(fen.join(' ')).moves({verbose:true}))danger.add(fromChess(move.to))}
@@ -31,5 +31,5 @@ export function partyBot(s,id,level,random){
   else score=-10;
   return {action,score};
  });
- scored.sort((a,b)=>b.score-a.score);if(!scored.length)return null;const slack=level==='easy'?100:level==='medium'?15:3,pool=level==='easy'?scored.slice(0,Math.min(7,scored.length)):scored.filter(c=>c.score>=scored[0].score-slack);return pool[Math.min(pool.length-1,Math.floor(random()*pool.length))].action;
+ return scored;
 }

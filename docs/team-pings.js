@@ -1,5 +1,5 @@
 import {pingTeam,validPingSquare,PING_TTL} from './ping-rules.js?v=input-1';
-import {roomRequest} from './online.js?v=party-2';
+import {roomRequest} from './online.js?v=bot-3';
 const names={attack:'Angriff',defend:'Hilfe',move:'Zugvorschlag'};
 const symbols={attack:'◎',defend:'◇',move:'↗'};
 let serial=0;

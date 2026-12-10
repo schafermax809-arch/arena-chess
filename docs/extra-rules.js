@@ -1,5 +1,6 @@
 import {MODE_NAMES} from './mode-names.js';
 import {Chess} from './vendor/chess.js';
+import {legalCore,playCore} from './chess-core.js';
 const standard=['Es gelten die normalen Schachregeln mit Schachmatt, Rochade, en passant und Bauernumwandlung.'];
 export const EXTRA_MODES={
   tandem:{name:MODE_NAMES.tandem,count:4,description:'Spielt auf zwei Brettern und gebt Schlagfiguren an euren Partner weiter.',rules:[...standard,'Rot spielt mit Weiß auf Brett A und Schwarz auf Brett B gegen Blau. Beide Bretter laufen unabhängig.','Geschlagene Figuren landen als Reserve beim Partner. Eine Reservefigur darf statt eines Zugs auf ein freies Feld eingesetzt werden. Bauern dürfen nicht auf die erste oder letzte Reihe.','Umgewandelte Bauern werden beim Weitergeben wieder zu Bauern. Einsetzen darf ein Schach abwehren oder Schach geben.','Schachmatt, Aufgabe oder Zeitablauf auf einem Brett entscheidet die Partie für das andere Team. Patt ergibt Remis.']},
@@ -83,10 +84,10 @@ function dropFen(c,color,type,to){
   const next=new Chess(c.fen());if(!next.put({type,color},to))return null;const king=next.board().flat().find(p=>p?.color===color&&p.type==='k');if(next.isAttacked(king.square,other(color)))return null;
   const parts=next.fen().split(' ');parts[1]=other(color);parts[3]='-';parts[4]='0';if(color==='b')parts[5]=String(+parts[5]+1);return parts.join(' ');
 }
-export function extraLegal(s,seat,now=Date.now()){
+export function extraLegal(s,seat,now=Date.now(),search=false){
   if(s.phase!=='playing'||!s.players[seat]||!extraSeats(s.mode).includes(seat)||!extraActive(s).includes(seat))return [];
   const{color,board}=extraSeat(s.mode,seat),b=s.extra.boards[board];if(b.pieces)return rawLegal(s,color,now);
-  const c=new Chess(b.fen),result=c.moves({verbose:true}).map(m=>({type:'move',board,from:m.from,to:m.to,...(m.promotion?{promotion:m.promotion}: {})}));
+  const c=new Chess(b.fen),result=(search?legalCore(c,true):c.moves({verbose:true})).map(m=>({type:'move',board,from:m.from,to:m.to,...(m.promotion?{promotion:m.promotion}: {}),...(search&&m.san?{san:m.san}:{})}));
   if(s.mode==='tandem')for(const type of Object.keys(s.extra.pockets[seat]))if(s.extra.pockets[seat][type]>0)for(let y=0;y<8;y++)for(let x=0;x<8;x++){const to=sq(x,y);if(dropFen(c,color,type,to))result.push({type:'drop',board,piece:type,to})}
   return result;
 }
@@ -95,14 +96,14 @@ function checkStandardEnd(s,board){
   if(!extraLegal(s,next).length){if(c.isCheck())finish(s,s.mode==='tandem'?(extraSeat(s.mode,next).team==='red'?'blue':'red'):next==='p0'?'p1':'p0','Schachmatt');else finish(s,null,'Patt.');return}
   if(s.mode!=='tandem'&&(c.isThreefoldRepetition()||c.isDrawByFiftyMoves()||s.mode!=='hill'&&c.isInsufficientMaterial()))finish(s,null,'Remisstellung.');
 }
-export function applyExtra(s,seat,action,id,now){
+export function applyExtra(s,seat,action,id,now,search=false){
   if(s.phase!=='playing')throw Object.assign(new Error('Die Partie ist noch nicht gestartet oder bereits beendet.'),{status:409});
   if(!extraSeats(s.mode).includes(seat))fail('Dieser Spielplatz ist ungültig.');
   const info=extraSeat(s.mode,seat);
   if(action?.type==='resign'){finish(s,s.mode==='tandem'?(info.team==='red'?'blue':'red'):seat==='p0'?'p1':'p0','Aufgabe');s.lastEvent={type:'resign',color:seat,id};return}
   if(!validSquare(action?.to)||action.type!=='drop'&&!validSquare(action?.from))fail('Wähle gültige Felder.');
   if(action.board&&action.board!==info.board)fail('Du spielst auf deinem eigenen Brett.');
-  const legal=extraLegal(s,seat,now),move=legal.find(m=>m.type===action.type&&m.from===action.from&&m.to===action.to&&m.piece===action.piece&&(!m.promotion||m.promotion===(action.promotion||'q')));
+  const legal=search?[action]:extraLegal(s,seat,now),move=legal.find(m=>m.type===action.type&&m.from===action.from&&m.to===action.to&&m.piece===action.piece&&(!m.promotion||m.promotion===(action.promotion||'q')));
   if(!move)fail('Dieser Zug ist jetzt nicht möglich. Prüfe Brett und Abklingzeit.');
   const b=s.extra.boards[info.board];let capture=null,event={id,type:move.type,board:info.board,from:move.from,to:move.to,color:seat};
   if(b.pieces){
@@ -110,13 +111,13 @@ export function applyExtra(s,seat,action,id,now){
     const out=extraOutcome(b.pieces,move,s.mode,s.extra.ring);b.pieces=out.pieces;capture=out.captured;if(event.type==='move'&&b.pieces[move.to])b.pieces[move.to].readyAt=now+3000;
     event.explosion=out.explosion;b.turn=other(info.color);
   }else{
-    const c=restore(b);
+    const c=search?new Chess(b.fen):restore(b);
     if(move.type==='drop'){b.fen=dropFen(c,info.color,move.piece,move.to);b.baseFen=b.fen;b.moves=[];s.extra.pockets[seat][move.piece]--}
     else{
-      const made=c.move({from:move.from,to:move.to,promotion:move.promotion||'q'}),capturedAt=made.flags.includes('e')?move.to[0]+move.from[1]:move.to;
+      const made=search?playCore(c,move):c.move({from:move.from,to:move.to,promotion:move.promotion||'q'}),capturedAt=made.flags.includes('e')?move.to[0]+move.from[1]:move.to;
       capture=made.captured?{type:made.captured,promoted:b.promoted.includes(capturedAt)}:null;
       const movedPromotion=b.promoted.includes(move.from);b.promoted=b.promoted.filter(sq=>sq!==move.from&&sq!==capturedAt);if(made.promotion||movedPromotion)b.promoted.push(move.to);
-      b.moves.push(made.san);b.fen=c.fen();event.san=made.san;
+      b.moves.push(made.san);b.fen=c.fen();if(search){b.baseFen=b.fen;b.moves=[]}event.san=made.san;
     }
     if(capture&&s.mode==='tandem'){const to=partnerSeat(seat),piece=capture.promoted?'p':capture.type;s.extra.pockets[to][piece]++;event.transfer={to,piece}}
   }
@@ -124,7 +125,7 @@ export function applyExtra(s,seat,action,id,now){
   if(s.mode==='shrinking'&&s.plies%12===0){const ring=s.extra.ring;event.vanished=Object.keys(b.pieces).filter(at=>ringOf(at)===ring);for(const at of event.vanished)delete b.pieces[at];s.extra.ring++;s.actions.push({special:`Ring ${ring+1} ist verschwunden.`})}
   if(b.pieces){
     const kings=['w','b'].filter(c=>kingSquare(b.pieces,c));if(kings.length<2)finish(s,kings.length? kings[0]==='w'?'p0':'p1':null,s.mode==='atomic'?'Königsexplosion':s.mode==='shrinking'?'Königsverlust':'Königsschlag');
-    else if(s.mode==='atomic'&&!extraLegal(s,seat==='p0'?'p1':'p0',now).length)finish(s,atomicDanger(b.pieces,other(info.color))?seat:null,atomicDanger(b.pieces,other(info.color))?'Schachmatt':'Patt.');
+    else if(!search&&s.mode==='atomic'&&!extraLegal(s,seat==='p0'?'p1':'p0',now).length)finish(s,atomicDanger(b.pieces,other(info.color))?seat:null,atomicDanger(b.pieces,other(info.color))?'Schachmatt':'Patt.');
   }else{
     const c=restore(b);
     if(s.mode==='hill'){
@@ -135,7 +136,7 @@ export function applyExtra(s,seat,action,id,now){
     if(s.mode==='missions'){
       const mission=s.extra.missions[seat];if(c.get(mission.target)?.color===info.color&&c.get(mission.target)?.type===mission.piece)mission.arrived=true;if(capture)mission.captures=Math.min(2,mission.captures+1);if(mission.arrived&&mission.captures===2)finish(s,seat,'Erfüllen der geheimen Mission');
     }
-    if(s.phase==='playing')checkStandardEnd(s,info.board);
+    if(s.phase==='playing'&&!search)checkStandardEnd(s,info.board);
   }
   s.lastEvent=event;s.turn=extraActive(s)[0]||seat;
   if(s.phase==='playing'&&s.plies>=800)finish(s,null,'Zuglimit erreicht.');

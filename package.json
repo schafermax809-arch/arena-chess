@@ -5,8 +5,10 @@
   "scripts": {
     "dev": "node server.mjs",
     "dev:api": "node backend/dev-api.mjs",
-    "test": "node checks.mjs && node backend/tests/pings.mjs && node backend/tests/figure-events.mjs && node backend/tests/party.mjs && node backend/tests/review.mjs && node backend/tests/rooms.mjs && node backend/tests/multiplayer.mjs && node backend/tests/hex.mjs && node backend/tests/variants.mjs && node backend/tests/extra.mjs && node backend/tests/match.mjs && node backend/tests/lobby.mjs && node backend/tests/three-board.mjs && node backend/tests/bots.mjs && node backend/tests/bot-opening.mjs",
+    "test": "node checks.mjs && node backend/tests/bot-tactics.mjs && node backend/tests/bot-jobs.mjs && node backend/tests/pings.mjs && node backend/tests/figure-events.mjs && node backend/tests/party.mjs && node backend/tests/review.mjs && node backend/tests/rooms.mjs && node backend/tests/multiplayer.mjs && node backend/tests/hex.mjs && node backend/tests/variants.mjs && node backend/tests/extra.mjs && node backend/tests/match.mjs && node backend/tests/lobby.mjs && node backend/tests/three-board.mjs && node backend/tests/bots.mjs && node backend/tests/bot-opening.mjs",
     "deploy:api": "npx wrangler@4.92.0 deploy --config backend/wrangler.jsonc",
-    "migrate:api": "npx wrangler@4.92.0 d1 migrations apply arena-rooms --remote --config backend/wrangler.jsonc"
+    "migrate:api": "npx wrangler@4.92.0 d1 migrations apply arena-rooms --remote --config backend/wrangler.jsonc",
+    "build:openings": "node backend/build-openings.mjs",
+    "build:bots": "npx --yes esbuild@0.28.2 backend/lib/browser-bot.js --bundle --format=esm --platform=browser --target=es2022 --minify --outfile=docs/bot-worker.js"
   }
 }

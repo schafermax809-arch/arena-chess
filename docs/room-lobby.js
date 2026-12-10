@@ -7,7 +7,7 @@ import {BOT_LEVELS} from './bot-config.js';
 import {THREE_LAYOUTS} from './three-rules.js';
 import {threeLayoutOptions} from './three-view.js';
 import {MODE_NAMES,modeName,modeSize} from './mode-names.js?v=party-2';
-import {OnlineRoom,roomRequest,forgetSeat} from './online.js?v=party-2';
+import {OnlineRoom,roomRequest,forgetSeat} from './online.js?v=bot-3';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export class RoomLobby{
   constructor(callbacks){Object.assign(this,callbacks);this.view=document.querySelector('#room-view');this.room=null;this.state=null;this.selection=null;this.renderKey=null}
